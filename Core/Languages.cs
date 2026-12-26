@@ -1,0 +1,78 @@
+using System.Text;
+
+namespace ThreeCore;
+
+public record Language(string Id, string Name, string Extension, string Pattern, string Hello, string Example);
+
+public static class Languages
+{
+    public static readonly Language[] All =
+    [
+        new("cpp", "C++20", "cpp", "void @()\n{\n    %\n}\n",
+            "std::string text = \"Hello, \";\n    text += ui_get_text(\"name\");\n    ui_set_text(\"output\", text.c_str());",
+            "ui_message(\"Hello!\");"),
+        new("c", "C17", "c", "void @(void)\n{\n    %\n}\n",
+            "char text[4096];\n    snprintf(text, sizeof(text), \"Hello, %s\", ui_get_text(\"name\"));\n    ui_set_text(\"output\", text);",
+            "ui_message(\"Hello!\");"),
+        new("rust", "Rust", "rs", "fn @() {\n    %\n}\n",
+            "set_text(\"output\", &format!(\"Hello, {}\", text(\"name\")));", "message(\"Hello!\");"),
+        new("asm", "Assembly · MASM x64", "asm", "@ PROC\n    sub rsp, 40\n    %\n    add rsp, 40\n    ret\n@ ENDP\n",
+            "lea rcx, nameId\n    call ui_get_text\n    mov rdx, rax\n    lea rcx, outputId\n    call ui_set_text",
+            "lea rcx, greeting\n    call ui_message"),
+        new("python", "Python 3", "py", "def @():\n    %\n",
+            "set_text('output', 'Hello, ' + text('name'))", "message('Hello!')"),
+        new("vbnet", "VB.NET", "vb", "Private Sub @()\n    %\nEnd Sub\n",
+            "SetText(\"output\", \"Hello, \" & TextOf(\"name\"))", "Message(\"Hello!\")"),
+        new("csharp", "C#", "cs", "static void @()\n{\n    %\n}\n",
+            "SetText(\"output\", \"Hello, \" + TextOf(\"name\"));", "Message(\"Hello!\");"),
+        new("java", "Java 22+", "java", "static void @() throws Throwable {\n    %\n}\n",
+            "setText(\"output\", \"Hello, \" + text(\"name\"));", "message(\"Hello!\");")
+    ];
+
+    public static Language ById(string id) => All.SingleOrDefault(l => l.Id == id)
+        ?? throw new InvalidDataException($"Unknown language: {id}");
+
+    public static string InitialCode(string language, bool sample)
+    {
+        var l = ById(language);
+        string header = language switch
+        {
+            "cpp" => "#include <string>\n#include \"ThreeUI.h\"\n\n",
+            "c" => "#include <stdio.h>\n#include \"ThreeUI.h\"\n\n",
+            "asm" => ".data\n    greeting db 'Hello!',0\n    nameId db 'name',0\n    outputId db 'output',0\n.code\n\n",
+            _ => ""
+        };
+        return header + (sample ? l.Pattern.Replace("@", "on_go").Replace("%", l.Hello) : "");
+    }
+
+    public static void Bind(Project p, Widget c)
+    {
+        if (c.Event == "") throw new InvalidDataException("This component has no default event.");
+        if (c.Handler != "") return;
+        c.Handler = "on_" + c.Id;
+        var l = ById(p.Language);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(p.Code, @"\b" + c.Handler + @"\b"))
+            p.Code = p.Code.TrimEnd() + "\n\n" + l.Pattern.Replace("@", c.Handler).Replace("%", l.Example);
+    }
+
+    public static string Generate(Project p, string sdk)
+    {
+        string template = File.ReadAllText(Path.Combine(sdk, p.Language + ".in"));
+        var dispatch = new StringBuilder();
+        for (int i = 0; i < p.Controls.Count; i++)
+        {
+            var name = p.Controls[i].Handler;
+            if (name == "") continue;
+            dispatch.AppendLine(p.Language switch
+            {
+                "rust" => $"        {i} => {name}(),",
+                "asm" => $"    cmp ecx, {i}\n    jne next_{i}\n    jmp {name}\nnext_{i}:",
+                "python" => $"    if index == {i}: {name}()",
+                "vbnet" => $"        Case {i}\n            {name}()",
+                _ => $"        case {i}: {name}(); break;"
+            });
+        }
+        // Insert source last. Literal template markers inside user code are not substitutions.
+        return template.Replace("/*DISPATCH*/", dispatch.ToString()).Replace("/*CODE*/", p.Code);
+    }
+}

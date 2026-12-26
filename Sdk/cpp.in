@@ -1,0 +1,9 @@
+#include "ThreeUI.h"
+#line 1 "main.cpp"
+/*CODE*/
+#line 1 "dispatch.cpp"
+extern "C" void dispatch(int index) {
+    switch (index) {
+/*DISPATCH*/
+    }
+}

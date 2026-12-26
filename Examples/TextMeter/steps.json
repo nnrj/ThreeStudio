@@ -1,0 +1,7 @@
+[
+  {"op":"setText", "id":"input", "text":"你好 🌐\r\nRust"},
+  {"op":"expect", "id":"stats", "properties":{"text":"字符 9    非空白 7    行 2    UTF-8  16 B"}},
+  {"op":"click", "id":"clear"},
+  {"op":"expect", "id":"input", "properties":{"text":""}},
+  {"op":"expect", "id":"stats", "properties":{"text":"字符 0    非空白 0    行 0    UTF-8  0 B"}}
+]

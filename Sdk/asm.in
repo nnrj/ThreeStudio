@@ -1,0 +1,20 @@
+option casemap:none
+EXTERN ui_get_text:PROC
+EXTERN ui_set_text:PROC
+EXTERN ui_message:PROC
+EXTERN ui_value:PROC
+EXTERN ui_set_value:PROC
+EXTERN ui_focus:PROC
+EXTERN ui_enable:PROC
+EXTERN ui_close:PROC
+EXTERN ui_line:PROC
+EXTERN ui_rect:PROC
+EXTERN ui_clear:PROC
+/*CODE*/
+.code
+PUBLIC dispatch
+dispatch PROC
+/*DISPATCH*/
+    ret
+dispatch ENDP
+END

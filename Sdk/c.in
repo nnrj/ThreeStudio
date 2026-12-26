@@ -1,0 +1,9 @@
+#include "ThreeUI.h"
+#line 1 "main.c"
+/*CODE*/
+#line 1 "dispatch.c"
+void dispatch(int index) {
+    switch (index) {
+/*DISPATCH*/
+    }
+}

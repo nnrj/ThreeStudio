@@ -1,0 +1,47 @@
+import ctypes as ct
+from pathlib import Path
+import traceback
+
+ui = ct.CDLL(str(Path(__file__).with_name("ThreeUI.dll")))
+event = ct.CFUNCTYPE(None, ct.c_int)
+ui.ui_run.argtypes = [event]
+ui.ui_get_text.argtypes = [ct.c_char_p]
+ui.ui_get_text.restype = ct.c_char_p
+ui.ui_set_text.argtypes = [ct.c_char_p, ct.c_char_p]
+ui.ui_value.argtypes = [ct.c_char_p]
+ui.ui_set_value.argtypes = [ct.c_char_p, ct.c_int]
+ui.ui_message.argtypes = [ct.c_char_p]
+ui.ui_enable.argtypes = [ct.c_char_p, ct.c_int]
+ui.ui_focus.argtypes = [ct.c_char_p]
+ui.ui_close.argtypes = []
+ui.ui_clear.argtypes = [ct.c_char_p]
+ui.ui_line.argtypes = ui.ui_rect.argtypes = [ct.c_char_p] + [ct.c_int]*5
+for _f in (ui.ui_set_text, ui.ui_set_value, ui.ui_message, ui.ui_enable, ui.ui_focus,
+           ui.ui_close, ui.ui_clear, ui.ui_line, ui.ui_rect):
+    _f.restype = None
+def text(key): return ui.ui_get_text(key.encode()).decode()
+def set_text(key, s): ui.ui_set_text(key.encode(), str(s).encode())
+def message(s): ui.ui_message(str(s).encode())
+def value(key): return ui.ui_value(key.encode())
+def set_value(key, n): ui.ui_set_value(key.encode(), n)
+def enable(key, enabled): ui.ui_enable(key.encode(), bool(enabled))
+def focus(key): ui.ui_focus(key.encode())
+def close(): ui.ui_close()
+def clear(key): ui.ui_clear(key.encode())
+def line(key, x, y, x2, y2, rgb): ui.ui_line(key.encode(), x, y, x2, y2, rgb)
+def rect(key, x, y, width, height, rgb): ui.ui_rect(key.encode(), x, y, width, height, rgb)
+
+/*CODE*/
+
+def dispatch(index):
+    pass
+/*DISPATCH*/
+
+@event
+def safe_dispatch(index):
+    try:
+        dispatch(index)
+    except Exception:
+        message(traceback.format_exc())
+
+raise SystemExit(ui.ui_run(safe_dispatch))

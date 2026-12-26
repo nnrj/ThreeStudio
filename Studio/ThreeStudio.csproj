@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>../build/studio.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/ThreeCore.csproj" />
+    <Resource Include="../build/studio.ico" Link="studio.ico" />
+    <EmbeddedResource Include="Languages.txt" />
+  </ItemGroup>
+</Project>

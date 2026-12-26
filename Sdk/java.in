@@ -1,0 +1,84 @@
+import java.lang.foreign.*;
+import java.lang.invoke.*;
+import java.nio.file.*;
+import static java.lang.foreign.ValueLayout.*;
+
+public class App {
+    static final Linker linker = Linker.nativeLinker();
+    static final SymbolLookup lib = SymbolLookup.libraryLookup(Path.of("ThreeUI.dll").toAbsolutePath(), Arena.global());
+    static MethodHandle api(String name, FunctionDescriptor type) {
+        return linker.downcallHandle(lib.find(name).orElseThrow(), type);
+    }
+    static String text(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            MemorySegment s = (MemorySegment)api("ui_get_text", FunctionDescriptor.of(ADDRESS, ADDRESS)).invokeExact(a.allocateFrom(id));
+            return s.reinterpret(Integer.MAX_VALUE).getString(0);
+        }
+    }
+    static void setText(String id, String value) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_set_text", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS)).invokeExact(a.allocateFrom(id), a.allocateFrom(value));
+        }
+    }
+    static void message(String s) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_message", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(s));
+        }
+    }
+    static int value(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            return (int)api("ui_value", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(a.allocateFrom(id));
+        }
+    }
+    static void setValue(String id, int value) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_set_value", FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT)).invokeExact(a.allocateFrom(id), value);
+        }
+    }
+    static void enable(String id, boolean enabled) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_enable", FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT)).invokeExact(a.allocateFrom(id), enabled ? 1 : 0);
+        }
+    }
+    static void focus(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_focus", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));
+        }
+    }
+    static void close() throws Throwable { api("ui_close", FunctionDescriptor.ofVoid()).invokeExact(); }
+    static void clear(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_clear", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));
+        }
+    }
+    static void line(String id, int x, int y, int x2, int y2, int rgb) throws Throwable {
+        draw("ui_line", id, x, y, x2, y2, rgb);
+    }
+    static void rect(String id, int x, int y, int width, int height, int rgb) throws Throwable {
+        draw("ui_rect", id, x, y, width, height, rgb);
+    }
+    private static void draw(String name, String id, int x, int y, int a, int b, int rgb) throws Throwable {
+        try (var scope = Arena.ofConfined()) {
+            var type = FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT);
+            api(name, type).invokeExact(scope.allocateFrom(id), x, y, a, b, rgb);
+        }
+    }
+
+/*CODE*/
+
+    static void dispatch(int index) {
+        try {
+            switch (index) {
+/*DISPATCH*/
+            }
+        } catch (Throwable e) {
+            try { message(e.toString()); } catch (Throwable ignored) { e.printStackTrace(); }
+        }
+    }
+    public static void main(String[] args) throws Throwable {
+        var callback = MethodHandles.lookup().findStatic(App.class, "dispatch", MethodType.methodType(void.class, int.class));
+        var stub = linker.upcallStub(callback, FunctionDescriptor.ofVoid(JAVA_INT), Arena.global());
+        int status = (int)api("ui_run", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(stub);
+        System.exit(status);
+    }
+}

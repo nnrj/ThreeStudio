@@ -1,0 +1,99 @@
+System|Follow system|跟随系统|跟隨系統|システムに従う|Système|Системный
+New|New|新建|新增|新規|Nouveau|Создать
+Open|Open|打开|開啟|開く|Ouvrir|Открыть
+Save|Save|保存|儲存|保存|Enregistrer|Сохранить
+SaveAs|Save a copy|另存为|另存新檔|名前を付けて保存|Enregistrer sous|Сохранить как
+Undo|Undo|撤销|復原|元に戻す|Annuler|Отменить
+Redo|Redo|重做|重做|やり直す|Rétablir|Повторить
+Run|Run|运行|執行|実行|Exécuter|Запуск
+Preview|Preview without event code|原生预览（不执行事件代码）|原生預覽（不執行事件程式碼）|プレビュー（イベントなし）|Aperçu sans les événements|Просмотр без кода событий
+Fit|Fit|适应|符合|自動|Ajuster|Авто
+Debug|Debug events|事件调试|事件偵錯|イベントのデバッグ|Déboguer|Отладка
+Build|Build|编译|編譯|ビルド|Compiler|Собрать
+Publish|Publish|发布|發佈|配布|Publier|Выпуск
+Package|ZIP + installer|便携包和安装包|可攜版與安裝程式|ZIP とインストーラー|ZIP et installateur|ZIP и установщик
+Zip|Portable ZIP|便携 ZIP|可攜 ZIP|ポータブル ZIP|Archive ZIP|Портативный ZIP
+Settings|Settings|设置|設定|設定|Paramètres|Настройки
+Toolbox|Toolbox|工具箱|工具箱|ツールボックス|Boîte à outils|Компоненты
+Common|Common|常用控件|常用控制項|基本|Général|Основные
+Input|Input & data|输入与数据|輸入與資料|入力とデータ|Saisie et données|Данные
+Graphics|Graphics|图形|圖形|グラフィック|Graphismes|Графика
+Design|Design|设计|設計|デザイン|Conception|Дизайн
+Code|Code|代码|程式碼|コード|Code|Код
+Assistant|AI assistant|AI 助手|AI 助理|AI アシスタント|Assistant IA|Ассистент ИИ
+Project|Project|工程|專案|プロジェクト|Projet|Проект
+Properties|Properties|属性|屬性|プロパティ|Propriétés|Свойства
+Form|Form|窗体|表單|フォーム|Fenêtre|Форма
+Title|Title|标题|標題|タイトル|Titre|Заголовок
+Name|Application name|程序名称|程式名稱|アプリ名|Nom de l’application|Имя приложения
+Version|Version|版本|版本|バージョン|Version|Версия
+Width|Width|宽度|寬度|幅|Largeur|Ширина
+Height|Height|高度|高度|高さ|Hauteur|Высота
+Text|Text|文本|文字|テキスト|Texte|Текст
+Items|Items (separate with ｜)|选项（用半角竖线分隔）|項目（以半形直線分隔）|項目（半角の縦棒で区切る）|Éléments (barre verticale)|Пункты (вертикальная черта)
+ModelPath|OBJ path · blank for cube|OBJ 相对路径 · 留空显示立方体|OBJ 相對路徑 · 留空顯示立方體|OBJ パス · 空欄で立方体|OBJ relatif · vide pour un cube|Путь OBJ · пусто для куба
+Value|Value|数值|數值|値|Valeur|Значение
+Enabled|Enabled|启用|啟用|有効|Activé|Активен
+StretchX|Stretch horizontally|随窗口横向拉伸|隨視窗水平延伸|横方向に伸縮|Étirement horizontal|Растянуть по ширине
+StretchY|Stretch vertically|随窗口纵向拉伸|隨視窗垂直延伸|縦方向に伸縮|Étirement vertical|Растянуть по высоте
+Event|Event|事件|事件|イベント|Événement|Событие
+click|Click|单击|按一下|クリック|Clic|Нажатие
+change|Change|值变化|值變更|変更|Modification|Изменение
+select|Selection|选择变化|選取變更|選択|Sélection|Выбор
+EditEvent|Edit handler|编辑事件代码|編輯事件程式碼|イベントを編集|Éditer le gestionnaire|Обработчик
+Delete|Delete|删除|刪除|削除|Supprimer|Удалить
+Apply|Apply|应用|套用|適用|Appliquer|Применить
+Output|Output|输出|輸出|出力|Sortie|Вывод
+Clear|Clear|清空|清除|クリア|Effacer|Очистить
+Ready|Ready|就绪|就緒|準備完了|Prêt|Готово
+Pause|Break on next event|下次事件暂停|下次事件暫停|次のイベントで停止|Pause au prochain événement|Пауза на событии
+Next|Next step|下一步|下一步|次へ|Suivant|Шаг
+Continue|Continue|继续|繼續|続行|Continuer|Продолжить
+Stop|Stop|停止|停止|停止|Arrêter|Стоп
+Paused|Paused|已暂停|已暫停|一時停止|En pause|Приостановлено
+NewProject|New project|新建工程|建立專案|新規プロジェクト|Nouveau projet|Новый проект
+Language|Programming language|编程语言|程式語言|プログラミング言語|Langage|Язык программы
+Interface|Interface language|界面语言|介面語言|表示言語|Langue de l’interface|Язык интерфейса
+Template|Template|模板|範本|テンプレート|Modèle|Шаблон
+Empty|Empty window|空白窗体|空白表單|空のフォーム|Fenêtre vide|Пустая форма
+Sample|Greeting with button event|问候程序 · 按钮事件|問候程式 · 按鈕事件|挨拶とボタンイベント|Exemple avec bouton|Пример с кнопкой
+Create|Create|创建|建立|作成|Créer|Создать
+Cancel|Cancel|取消|取消|キャンセル|Annuler|Отмена
+Browse|Browse|浏览|瀏覽|参照|Parcourir|Обзор
+Auto|Detect automatically|自动检测|自動偵測|自動検出|Détection automatique|Автоопределение
+Toolchains|Detect toolchains|检测工具链|偵測工具鏈|ツールを検出|Détecter les outils|Найти инструменты
+SavePrompt|Save changes to this project?|是否保存当前工程的更改？|要儲存目前專案的變更嗎？|変更を保存しますか？|Enregistrer les modifications du projet ?|Сохранить изменения проекта?
+Choose|Select a new or empty project folder|选择新建或空的工程目录|選擇新的或空的專案資料夾|新規または空のフォルダーを選択|Choisir un nouveau dossier ou un dossier vide|Выберите новую или пустую папку
+Saved|Saved|已保存|已儲存|保存済み|Enregistré|Сохранено
+Unsaved|Unsaved|未保存|尚未儲存|未保存|Non enregistré|Не сохранено
+Done|Complete|已完成|已完成|完了|Terminé|Готово
+Error|Error|错误|錯誤|エラー|Erreur|Ошибка
+Tip|Drag a control onto the form. Double-click it to edit its event.|将控件拖入窗体，双击控件编写事件。|將控制項拖入表單，按兩下編寫事件。|部品をドラッグし、ダブルクリックでイベントを編集。|Glissez un composant puis double-cliquez pour éditer son événement.|Перетащите элемент на форму. Двойной щелчок открывает обработчик.
+Grid|Snap to grid|吸附网格|貼齊格線|グリッドに合わせる|Aligner sur la grille|Привязка к сетке
+Folder|Open output folder|打开输出目录|開啟輸出資料夾|出力先を開く|Ouvrir le dossier|Открыть папку
+CodeTip|Default events · double-click a component to create a handler|默认事件 · 双击设计器中的控件可生成处理函数|預設事件 · 按兩下控制項可產生處理函式|コントロールをダブルクリックしてイベントを作成|Double-cliquez sur un composant pour créer son gestionnaire|Дважды щёлкните по элементу для создания обработчика
+AITip|Send this form and event code to the configured model for a proposed edit.|将窗体与事件源码发给已配置的模型，生成可审阅的修改方案。|將表單與事件原始碼傳送至設定的模型以產生修改提案。|フォームとコードを設定済みのモデルに送り、変更案を作成します。|Envoyer le formulaire et le code au modèle pour obtenir une proposition.|Отправить форму и код настроенной модели для подготовки изменений.
+Ask|Generate proposal|生成修改方案|產生修改提案|変更案を生成|Proposer|Предложить
+Review|Review commands|审阅命令|檢閱命令|コマンドの確認|Vérifier les commandes|Проверить команды
+AISetup|Configure a model endpoint in Settings first.|请先在设置中配置模型接口。|請先到設定中指定模型介面。|設定でモデルの接続先を指定してください。|Configurez le modèle dans les paramètres.|Укажите адрес модели в настройках.
+Endpoint|Chat Completions URL|对话接口完整 URL|對話介面完整 URL|チャット API の URL|URL de l’API de chat|Адрес Chat Completions
+Model|Model|模型名称|模型名稱|モデル|Modèle|Модель
+Key|API key environment variable|存放密钥的环境变量名|儲存金鑰的環境變數名稱|API キーの環境変数名|Variable d’environnement de la clé|Переменная окружения ключа
+Conflict|Project changed. Generate a new proposal.|工程已变化，请重新生成方案。|專案已變更，請重新產生提案。|変更がありました。再生成してください。|Projet modifié. Relancez la génération.|Проект изменён. Повторите запрос.
+Label|Label|标签|標籤|ラベル|Libellé|Надпись
+Button|Button|按钮|按鈕|ボタン|Bouton|Кнопка
+TextBox|Text box|文本框|文字方塊|テキスト欄|Champ texte|Поле ввода
+TextArea|Text area|多行文本|多行文字|複数行入力|Texte multiligne|Текстовая область
+CheckBox|Check box|复选框|核取方塊|チェックボックス|Case à cocher|Флажок
+RadioButton|Radio button|单选按钮|選項按鈕|ラジオボタン|Bouton radio|Переключатель
+ComboBox|Combo box|下拉框|下拉式方塊|コンボボックス|Liste déroulante|Выпадающий список
+ListBox|List box|列表框|清單方塊|リストボックス|Liste|Список
+Slider|Slider|滑块|滑桿|スライダー|Curseur|Ползунок
+ProgressBar|Progress bar|进度条|進度列|進捗バー|Progression|Индикатор
+DatePicker|Date picker|日期选择器|日期選擇器|日付選択|Sélecteur de date|Выбор даты
+Separator|Separator|分隔线|分隔線|区切り線|Séparateur|Разделитель
+Canvas|2D canvas|二维画布|二維畫布|2D キャンバス|Canevas 2D|Холст 2D
+Model3D|3D model|三维模型|三維模型|3D モデル|Modèle 3D|3D-модель
+Greeting|Hello, ThreeStudio|你好，ThreeStudio|你好，ThreeStudio|こんにちは、ThreeStudio|Bonjour, ThreeStudio|Привет, ThreeStudio
+YourName|Your name|你的名字|你的名字|お名前|Votre nom|Ваше имя
+SayHello|Say hello|打个招呼|打聲招呼|挨拶する|Dire bonjour|Приветствие

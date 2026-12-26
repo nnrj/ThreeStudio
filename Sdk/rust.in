@@ -1,0 +1,47 @@
+#![windows_subsystem = "windows"]
+#![allow(dead_code)]
+use std::ffi::{CString, CStr, c_char};
+
+#[link(name = "ThreeUI", kind = "static")]
+extern "C" {
+    fn ui_run(callback: extern "C" fn(i32)) -> i32;
+    fn ui_get_text(id: *const c_char) -> *const c_char;
+    fn ui_set_text(id: *const c_char, text: *const c_char);
+    fn ui_message(text: *const c_char);
+    fn ui_value(id: *const c_char) -> i32;
+    fn ui_set_value(id: *const c_char, value: i32);
+    fn ui_enable(id: *const c_char, enabled: i32);
+    fn ui_focus(id: *const c_char);
+    fn ui_close();
+    fn ui_clear(id: *const c_char);
+    fn ui_line(id: *const c_char, x: i32, y: i32, x2: i32, y2: i32, rgb: i32);
+    fn ui_rect(id: *const c_char, x: i32, y: i32, w: i32, h: i32, rgb: i32);
+}
+fn string(s: &str) -> CString { CString::new(s.replace('\0', "")).unwrap() }
+fn text(id: &str) -> String {
+    unsafe { CStr::from_ptr(ui_get_text(string(id).as_ptr())).to_string_lossy().into_owned() }
+}
+fn set_text(id: &str, s: &str) { unsafe { ui_set_text(string(id).as_ptr(), string(s).as_ptr()) } }
+fn message(s: &str) { unsafe { ui_message(string(s).as_ptr()) } }
+fn value(id: &str) -> i32 { unsafe { ui_value(string(id).as_ptr()) } }
+fn set_value(id: &str, n: i32) { unsafe { ui_set_value(string(id).as_ptr(), n) } }
+fn enable(id: &str, enabled: bool) { unsafe { ui_enable(string(id).as_ptr(), i32::from(enabled)) } }
+fn focus(id: &str) { unsafe { ui_focus(string(id).as_ptr()) } }
+fn close() { unsafe { ui_close() } }
+fn clear(id: &str) { unsafe { ui_clear(string(id).as_ptr()) } }
+fn line(id: &str, x: i32, y: i32, x2: i32, y2: i32, rgb: i32) {
+    unsafe { ui_line(string(id).as_ptr(), x, y, x2, y2, rgb) }
+}
+fn rect(id: &str, x: i32, y: i32, width: i32, height: i32, rgb: i32) {
+    unsafe { ui_rect(string(id).as_ptr(), x, y, width, height, rgb) }
+}
+
+/*CODE*/
+
+extern "C" fn dispatch(index: i32) {
+    match index {
+/*DISPATCH*/
+        _ => ()
+    }
+}
+fn main() { std::process::exit(unsafe { ui_run(dispatch) }); }

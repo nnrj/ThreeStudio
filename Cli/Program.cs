@@ -1,0 +1,90 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ThreeCore;
+
+Console.InputEncoding = Console.OutputEncoding = new UTF8Encoding(false);
+using var stop = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+bool json = args.FirstOrDefault() == "json" || args.Contains("--json");
+try
+{
+    if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
+    {
+        Console.WriteLine("""
+            ThreeStudio 0.1 · Windows x64
+            three new <directory> [--name MyApp] [--lang cpp] [--sample]
+            three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
+            three add <directory> --kind Button --id go --x 16 --y 20 --text OK
+            three set <directory> --id go --text "Go"
+            three form <directory> --title Hello --width 640
+            three bind|remove <directory> --id go
+            three code <directory> --file events.cpp
+            three test <directory> --steps steps.json
+            three tools | discover
+            three json [request.json | -]     One UTF-8 request from file or stdin
+            Use --json for structured responses. Logs go to stderr.
+            Languages: cpp, c, rust, asm (MASM x64), python, vbnet, csharp, java
+            """);
+        return 0;
+    }
+    JsonObject request;
+    if (args[0] == "json")
+    {
+        string input = args.Length < 2 || args[1] == "-" ? await Console.In.ReadToEndAsync(stop.Token)
+            : await File.ReadAllTextAsync(args[1], stop.Token);
+        request = Operations.Obj(JsonNode.Parse(input.TrimStart('\uFEFF')));
+    }
+    else request = Parse(args);
+    object result = await Operations.Execute(request, Console.Error.WriteLine, stop.Token);
+    Console.WriteLine(json ? JsonSerializer.Serialize(new { ok = true, result }, Wire.Compact)
+                           : JsonSerializer.Serialize(result, Wire.Json));
+    return 0;
+}
+catch (Exception error)
+{
+    if (json) Console.WriteLine(JsonSerializer.Serialize(new { ok = false, error = error.Message }, Wire.Compact));
+    else Console.Error.WriteLine(error.Message);
+    return error is OperationCanceledException ? 130 : 1;
+}
+
+static JsonObject Parse(string[] tokens)
+{
+    string op = tokens[0] switch
+    {
+        "new" => "project.create", "inspect" => "project.get", "check" => "project.check",
+        "add" => "component.add", "set" => "component.set", "remove" => "component.remove",
+        "form" => "form.set", "bind" => "event.bind", "code" => "code.set",
+        "test" => "app.test",
+        "preview" => "preview.run", "build" => "build.run", "run" => "app.run", "debug" => "debug.run",
+        "zip" => "package.zip", "package" => "package.build", "tools" => "tools.list",
+        "discover" => "discover", _ => throw new ArgumentException("Unknown command. See three --help")
+    };
+    bool project = op is not ("discover" or "tools.list");
+    if (project && (tokens.Length < 2 || tokens[1].StartsWith("--"))) throw new ArgumentException("Expected project directory.");
+    var values = new JsonObject();
+    for (int i = project ? 2 : 1; i < tokens.Length; i++)
+    {
+        if (tokens[i] == "--json") continue;
+        if (tokens[i] == "--sample") { values["sample"] = true; continue; }
+        if (!tokens[i].StartsWith("--") || i + 1 == tokens.Length) throw new ArgumentException("Invalid option: " + tokens[i]);
+        string name = tokens[i][2..];
+        string value = tokens[++i];
+        switch (name)
+        {
+            case "lang": values["language"] = value; break;
+            case "file": values["code"] = File.ReadAllText(value); break;
+            case "steps": values["steps"] = JsonNode.Parse(File.ReadAllText(value)); break;
+            case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;
+            case "stretchX": case "stretchY": case "enabled": values[name] = bool.Parse(value); break;
+            default: values[name] = value; break;
+        }
+    }
+    if (op == "component.set")
+    {
+        string id = Operations.String(values, "id");
+        values.Remove("id");
+        values = new JsonObject { ["id"] = id, ["properties"] = values };
+    }
+    return new JsonObject { ["op"] = op, ["project"] = project ? tokens[1] : null, ["args"] = values };
+}
