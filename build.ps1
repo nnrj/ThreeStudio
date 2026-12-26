@@ -24,7 +24,15 @@ New-Item -ItemType Directory -Path $example -Force | Out-Null
 foreach ($file in 'project.three','main.rs','steps.json') {
     Copy-Item -LiteralPath "$root\Examples\TextMeter\$file" -Destination $example -Force
 }
-Copy-Item -LiteralPath "$root\README.md" -Destination $dest -Force
+$documents = @('LICENSE','README.md','README.zh.md')
+$documents += Get-ChildItem -LiteralPath "$root\docs" -File -Filter '*.md' -Recurse | ForEach-Object {
+    $_.FullName.Substring($root.Length + 1).Replace('\','/')
+}
+foreach ($relative in $documents) {
+    $target = Join-Path $dest $relative
+    New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $root $relative) -Destination $target -Force
+}
 if ($Test) {
     & dotnet build "$root\tests\WindowChecks\WindowChecks.csproj" -c Release -o "$build\checks" -m:1 -v minimal
     if ($LASTEXITCODE) { throw 'Studio test build failed.' }
@@ -45,7 +53,8 @@ if (!$NoInstaller) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $files = @('ThreeStudio.exe','three.exe','ThreeStudio.dll','three.dll','ThreeCore.dll',
                'ThreeStudio.runtimeconfig.json','ThreeStudio.deps.json','three.runtimeconfig.json','three.deps.json',
-               'README.md','Examples/TextMeter/project.three','Examples/TextMeter/main.rs','Examples/TextMeter/steps.json')
+               'Examples/TextMeter/project.three','Examples/TextMeter/main.rs','Examples/TextMeter/steps.json')
+    $files += $documents
     $files += Get-ChildItem -LiteralPath "$dest\sdk" -File | ForEach-Object { 'sdk/' + $_.Name }
     $stream = [IO.File]::Create("$dest\ThreeStudio-0.1.0-x64.zip")
     try {

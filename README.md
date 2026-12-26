@@ -1,60 +1,66 @@
 # ThreeStudio 0.1.0
 
-ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标设计窗体，双击控件编写事件，直接预览、调试、编译和打包。IDE 和命令行使用同一个工程内核，生成的程序使用 ThreeUI 原生控件库。
+[中文](./README.zh.md) | [English](./README.md)
 
-## 立即体验
+ThreeStudio is a visual development environment for small Windows x64 applications. Design a form with the mouse, double-click a control to write its event handler, then preview, debug, build and package the app. The IDE and command line share a project engine. Generated applications use ThreeUI, the native Windows control library.
 
-1. 在 Windows 10 / 11 x64 上安装 .NET 10 Desktop Runtime x64。解压便携包后保持目录完整，或运行安装程序选择安装位置。双击 `ThreeStudio.exe`。
-2. 启动后是一个未保存的 C++ 示例。按 **F4** 预览真实 Win32 窗体，不需要 C++ 编译器，不执行事件代码。关闭预览回到设计器。
-3. 按 **F5**，首次保存时选一个新的空文件夹。编译完成后，输入名字并点按钮。每次编译的结果都在工程下的 `out/<程序名>-<版本>-<编号>/bin/`，输出面板有打开目录按钮。
-4. 在工具箱单击或拖入控件，拖动右下角调整大小。在属性面板修改位置、宽高、文本和标识符。双击控件跳转到代码或生成默认事件。设计、代码和 JSON 可以切换编辑。使用 Ctrl+Z / Ctrl+Y 撤销和重做。
-5. 点右上角的工具链按钮检查所需编译器，设置中可选择 Inno Setup 和界面语言。默认跟随 Windows 显示语言，支持 English、简体中文、繁體中文、日本語、Français、Русский。无法匹配时使用英语。部分编译器和内核诊断保留原文。
+**[User guides](./docs/README.md)**　[English](./docs/en/README.md) · [简体中文](./docs/zh-Hans/README.md) · [繁體中文](./docs/zh-Hant/README.md) · [日本語](./docs/ja/README.md) · [Français](./docs/fr/README.md) · [Русский](./docs/ru/README.md)
 
-| 操作 | 快捷键 |
+[Build your first tool](./docs/en/README.md) · [CLI and AI automation](./docs/en/automation.md) · [Building and publishing](./docs/en/publishing.md) · [MIT license](./LICENSE)
+
+## Quick start
+
+1. Install the x64 .NET 10 Desktop Runtime on Windows 10 or 11 x64. Extract the entire portable ZIP or run the installer and choose an installation directory. Open `ThreeStudio.exe`.
+2. The IDE starts with an unsaved C++ sample. Press **F4** to preview a real Win32 window. Preview works without a C++ compiler and skips event code. Close the preview to return to the designer.
+3. Press **F5**. When prompted, choose a new, empty folder for the project. Once the app starts, enter a name and click the button. Each build goes to `out/<app>-<version>-<id>/bin/` under the project directory. The Output panel has a button to open the build folder.
+4. Click a control in the toolbox or drag it onto the form. Drag the lower-right handle to resize it. Use the Properties panel to edit its position, size, text and ID. Double-click a control to open its handler or generate a default one. Switch between Design, Code and JSON to edit the project. Use Ctrl+Z and Ctrl+Y to undo and redo.
+5. Use the toolchain button in the upper-right corner to check for compilers. Settings lets you choose Inno Setup and the interface language. By default, ThreeStudio follows the Windows display language, with support for English, 简体中文, 繁體中文, 日本語, Français and Русский. Other languages fall back to English. Some diagnostics appear in the original language of the compiler or project engine.
+
+| Action | Shortcut |
 | --- | --- |
-| 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
-| 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S |
-| 原生预览 / 编译运行 / 编译 | F4 / F5 / F6 |
-| 发布安装包和 ZIP | F7，单独生成 ZIP 可用发布菜单 |
-| 启动事件调试 | F9，操作应用后会在事件前后暂停并显示控件状态 |
-| 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
+| New project / Open `project.three` | Ctrl+N / Ctrl+O |
+| Save / Save a copy | Ctrl+S / Ctrl+Shift+S |
+| Native preview / Build and run / Build | F4 / F5 / F6 |
+| Publish a ZIP and installer | F7. For a ZIP alone, use the Publish menu. |
+| Start event debugging | F9. Interact with the app to pause before and after a handler and inspect control state. |
+| Step to the next pause / Continue / Stop | F10 / F5 / Shift+F5 |
 
-**Rust 实例**　将 `Examples/TextMeter` 复制到自己的开发目录，用 Ctrl+O 打开其中的 `project.three`，按 F5。它会在输入时实时统计 Unicode 标量值、非空白数量、行数和 UTF-8 字节数。换行统一为 LF，组合字符可能计为多个标量。工程含自动测试 `steps.json`。
+**Rust sample**　Copy the entire `Examples/TextMeter` folder to a writable workspace. Press Ctrl+O, open [project.three](./Examples/TextMeter/project.three) and press F5. As you type, TextMeter counts Unicode scalar values, non-whitespace characters, lines and UTF-8 bytes. It normalizes line endings to LF. A single displayed character may contain multiple scalar values. See the [event code](./Examples/TextMeter/main.rs) and [automated test steps](./Examples/TextMeter/steps.json).
 
-## 工程与编译环境
+## Projects and toolchains
 
-IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使用 C++ Win32、系统通用控件和 GDI。安装 IDE 不会自动安装编译器。按所选语言准备对应工具即可。
+The IDE uses WPF on .NET 10. The designer shows representations of controls. Both the F4 preview and the finished app use C++ with Win32, Windows common controls and GDI. Install the toolchain for the language you choose separately from the IDE.
 
-| 编程语言 | 标识与源文件 | 构建和分发 |
+| Language | ID and source file | Build and distribution requirements |
 | --- | --- | --- |
-| C++20 / C17 | `cpp` · main.cpp / `c` · main.c | MSVC x64 及 Windows SDK，静态链接单 EXE |
-| Rust | `rust` · main.rs | rustc，默认工具链 x86_64-pc-windows-msvc，MSVC 链接工具和 Windows SDK，单 EXE |
-| 汇编 | `asm` · main.asm | MSVC 的 ml64.exe、link.exe 及 Windows SDK，MASM x64，单 EXE |
-| C# / VB.NET | `csharp` · main.cs / `vbnet` · main.vb | Windows .NET Framework 4.x 的 64 位 csc / vbc，目标机需要对应 Framework 及随包 ThreeUI.dll |
-| Python | `python` · main.py | 64 位 Python 3，PATH 中有 python 和 pythonw，分发包含脚本和原生启动器，目标机也需要 Python |
-| Java | `java` · main.java | 64 位 JDK 22+，PATH 中有 javac 和 javaw，目标机需要 64 位 Java 22+ |
+| C++20 / C17 | `cpp` · main.cpp / `c` · main.c | MSVC x64 and the Windows SDK. Statically linked, single EXE. |
+| Rust | `rust` · main.rs | rustc with the default `x86_64-pc-windows-msvc` toolchain, MSVC linker and Windows SDK. Single EXE. |
+| Assembly | `asm` · main.asm | MSVC's ml64.exe and link.exe, plus the Windows SDK. MASM x64, single EXE. |
+| C# / VB.NET | `csharp` · main.cs / `vbnet` · main.vb | The 64-bit csc or vbc compiler from .NET Framework 4.x. The target needs the corresponding Framework runtime and the bundled ThreeUI.dll. |
+| Python | `python` · main.py | 64-bit Python 3 with python and pythonw on PATH. The package contains the script and a native launcher. The target also needs Python. |
+| Java | `java` · main.java | A 64-bit JDK 22+ with javac and javaw on PATH. The target needs 64-bit Java 22+. |
 
-安装包使用 Inno Setup。自动检测 PATH 和常用目录，也可在设置里指定 ISCC.exe。发布项目时保留整个 bin 目录，使用 ZIP 或安装包可一次包含其中所有文件。安装包允许自选目录，不会内置或下载 .NET、Python 和 Java 运行时。
+ThreeStudio looks for Inno Setup on PATH and in common installation directories. You can also specify ISCC.exe in Settings. Distribute the entire bin folder, or use a ZIP or installer to include its contents. Installers let users choose a destination. They do not bundle or download .NET, Python or Java runtimes.
 
-每个工程由 `project.three`（UTF-8 JSON，schema 1）和一份 `main.*` 事件代码组成。编译时将事件嵌入 `sdk/*.in` 模板，自动生成入口和分派函数。请避免在事件代码里重复定义入口点。界面和代码分别保存，重命名控件时需要同步检查源代码中的控件 ID。另存为只写出工程及源文件，外部模型请一起复制。
+A project contains `project.three` (UTF-8 JSON, schema 1) and one `main.*` event source file. During a build, ThreeStudio inserts your code into a language template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release) and generates an entry point and event dispatcher. Avoid defining another entry point. The layout and code are saved separately. Check references in your source when renaming controls. **Save a copy** writes the layout and event source only. Copy external models separately.
 
-- 窗体的 name 是可执行文件名，使用字母开头的英文标识，可包含数字、下划线和短横线。title 是显示标题，可以包含中文。控件 id 必须唯一。
-- 坐标为 96 DPI 下的逻辑像素。stretchX 和 stretchY 使控件随窗体变化调整尺寸。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
-- 14 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布和三维模型。控件按类型触发默认的点击、改变或选择事件。
-- `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
-- C ABI 见 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。
+- The form's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. The `title` is the visible caption and supports Unicode. Each control needs a unique `id`.
+- Coordinates are logical pixels at 96 DPI. Set `stretchX` or `stretchY` to resize a control with its form. Combo boxes and list boxes use `|` to separate items in `text`, with a zero-based index in `value`.
+- The 14 controls are labels, buttons, single-line and multiline text boxes, check boxes, radio buttons, combo boxes, list boxes, sliders, progress bars, date pickers, separators, a 2D canvas and a 3D model viewer. Interactive controls expose a default click, change or selection event.
+- Use `ui_line`, `ui_rect` and `ui_clear` on a `Canvas`. Leave a `Model3D` control's `text` empty for a cube, or enter a project-relative OBJ path such as `models/chair.obj`. The app embeds a wireframe of the model. Drag horizontally to rotate it.
+- The C ABI is in `Native/ThreeUI.h` in the source tree and `sdk/ThreeUI.h` in a release. Strings use UTF-8. Call UI functions on the UI thread. Copy the pointer's contents before calling `ui_get_text` again. Each language template contains its bindings. The Rust sample uses `text("input")`, `set_text("stats", ...)` and `focus("input")`. MASM uses the Windows x64 calling convention. Its sample echoes the input to the output label.
 
-## 命令行和 AI 自动化
+## CLI and AI automation
 
-在含 `three.exe` 的目录执行以下 PowerShell 示例。源码构建后该目录为 `dist`。工程建议放在有写权限的独立目录。
+Run these PowerShell examples in the folder containing `three.exe`. After building from source, that folder is `dist`. Keep projects in separate writable directories.
 
 ```powershell
 .\three.exe tools
 .\three.exe discover --json
 .\three.exe new "$HOME\HelloRust" --lang rust --name HelloRust --sample
 .\three.exe inspect "$HOME\HelloRust" --json
-.\three.exe form "$HOME\HelloRust" --title "Rust 示例"
-.\three.exe set "$HOME\HelloRust" --id go --text "打招呼"
+.\three.exe form "$HOME\HelloRust" --title "Rust example"
+.\three.exe set "$HOME\HelloRust" --id go --text "Say hello"
 .\three.exe preview "$HOME\HelloRust"
 .\three.exe run "$HOME\HelloRust"
 .\three.exe package "$HOME\HelloRust"
@@ -62,13 +68,13 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 .\three.exe build "$HOME\HelloAsm"
 ```
 
-去掉 `--sample` 创建空白工程。可使用 `add`、`set`、`remove`、`bind`、`code --file` 编辑。`debug` 输出事件前后快照并自动继续。`test` 会构建并执行真实的隐藏窗口，模拟操作并校验控件状态。示例工程复制到 `$HOME\TextMeter` 后可执行以下命令。
+Omit `--sample` to create an empty project. Edit it with `add`, `set`, `remove`, `bind` and `code --file`. The `debug` command prints snapshots before and after each event and continues automatically. The `test` command builds the app, runs a real window in hidden mode, simulates actions and checks control state. After copying TextMeter to `$HOME\TextMeter`, run the following command.
 
 ```powershell
 .\three.exe test "$HOME\TextMeter" --steps "$HOME\TextMeter\steps.json" --json
 ```
 
-`three json request.json` 或 `three json -` 接收单个 UTF-8 JSON 请求。标准输出是 `{"ok":true,"result":...}` 或 `{"ok":false,"error":"..."}`，日志写到标准错误。失败退出码非零。下例把 project 改成已有的 Rust 示例路径即可运行。
+Use `three json request.json` or `three json -` to send a single UTF-8 JSON request. Standard output contains either `{"ok":true,"result":...}` or `{"ok":false,"error":"..."}`. Logs go to standard error. Failures return a nonzero exit code. To run this example, set `project` to the directory of your existing Rust sample.
 
 ```json
 {
@@ -76,42 +82,48 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
   "project": "D:/Projects/HelloRust",
   "args": {
     "steps": [
-      {"op":"setText","id":"name","text":"世界"},
+      {"op":"setText","id":"name","text":"World"},
       {"op":"click","id":"go"},
-      {"op":"expect","id":"output","properties":{"text":"Hello, 世界"}}
+      {"op":"expect","id":"output","properties":{"text":"Hello, World"}}
     ]
   }
 }
 ```
 
-`discover` 列出操作和参数。`project.get` 返回工程、代码和 revision。批量编辑可先用 `project.check` 预检，再改成 `project.apply` 提交，建议带上刚读取的 baseRevision。预检校验结构，不运行编译器。批量编辑只在全部命令有效后写盘。外部工具操作磁盘上的工程，IDE 内的未保存改动不会自动同步。冲突时先另存一份再重新打开。
+Use `discover` to list operations and parameters. `project.get` returns the project, source and revision. For batch edits, preview the changes with `project.check`, then switch to `project.apply` to save them. Include the last revision you read as `baseRevision`. The check validates the project structure without invoking the compiler. All edits must pass validation before the batch is written. External tools work on the saved project. Unsaved work in the IDE does not sync automatically. If there is a conflict, save a copy before reopening the project.
 
 ```json
 {
   "op": "project.check",
   "project": "D:/Projects/HelloRust",
   "args": {"commands": [
-    {"op":"component.add","args":{"kind":"Button","id":"about","text":"关于","x":396,"y":244,"width":148,"height":32}},
+    {"op":"component.add","args":{"kind":"Button","id":"about","text":"About","x":396,"y":244,"width":148,"height":32}},
     {"op":"event.bind","args":{"id":"about"}}
   ]}
 }
 ```
 
-内置 AI 助手可选。设置中填写兼容 Chat Completions 的完整 HTTPS 地址或本机回环 HTTP 地址、模型名，以及保存令牌的环境变量名。只有主动发送时才会向该地址提交指令、工程布局、事件代码、组件 API 和模板。返回的编辑操作先预览、确认后应用，可以撤销。请检查生成的源码再运行。编译和测试均会使用本机权限，只对可信工程执行。
+The built-in AI assistant is optional. In Settings, enter a full Chat Completions-compatible HTTPS endpoint or a loopback HTTP address, a model name and the name of an environment variable holding your token. Only when you submit a request does ThreeStudio send your instructions, form layout, event source, component API and template to that endpoint. Review the proposed edits before applying them. You can undo them. Inspect generated code before running it. Builds and tests run with your local permissions, so use trusted projects only.
 
-## 从源码构建
+## Build from source
 
-在源码根目录用 PowerShell 执行。需要 .NET 10 SDK x64、Visual Studio 的桌面 C++ 生成工具、Windows SDK 和 Inno Setup 7。完整测试需要上表中的全部工具链。
+Run PowerShell in the repository root. You need the x64 .NET 10 SDK, Visual Studio's C++ desktop build tools, the Windows SDK and Inno Setup 7. The full test suite also requires all the toolchains listed above.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 ```
 
-- `-NoInstaller` 只构建运行目录，`-Inno "完整路径\ISCC.exe"` 手动指定编译器。已有原生 SDK 并且 Native 未变更时可用 `-SkipNative`。
-- `Core` 管理工程、命令、构建和事件调试。`Studio` 是 WPF 设计器。`Cli` 是命令行入口。`Native` 和 `Sdk` 提供运行时及模板。`tests` 包含六语言窗口检查和生成程序的集成测试。
-- `dist` 内有 IDE、CLI、SDK、实例，以及完整构建时的便携 ZIP 和安装程序。`build`、`dist`、`bin`、`obj`、工程的 `out` 均可重新生成。
+- Use `-NoInstaller` to build just the runnable directory. Use `-Inno "full\path\ISCC.exe"` to choose the installer compiler. Use `-SkipNative` when the native SDK is already built and `Native` has not changed.
+- `Core` handles projects, commands, builds and event debugging. `Studio` is the WPF designer. `Cli` is the command-line entry point. `Native` and `Sdk` provide the runtime and language templates. `tests` covers the IDE in six languages and integration tests for generated applications.
+- `dist` contains the IDE, CLI, SDK, sample, documentation and license. A full build also produces the portable ZIP and installer. You can regenerate `build`, `dist`, `bin`, `obj` and each project's `out` directory.
 
-## 当前范围
+## Current scope
 
-这是首个可用版本。每个工程一个窗体和一个事件源文件。编辑器提供基础文本编辑，调试粒度是控件事件。多窗体、源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
+This first release supports one form and one event source file per project. The editor provides basic text editing, and debugging works at the event level. Multiple forms, source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
+
+## License
+
+ThreeStudio, ThreeUI, the language templates and the bundled sample use the [MIT license](./LICENSE). You can choose a separate license for your own application code, including for commercial, closed-source software. Retain the copyright and permission notices when distributing copies or substantial portions of ThreeStudio.
+
+Generated applications embed the ThreeUI notice in the native EXE or `ThreeUI.dll`. ZIP archives and installers created through Publish also include `ThreeUI-LICENSE.txt`. This file covers ThreeUI. Document the terms for your own app and any other dependencies separately.

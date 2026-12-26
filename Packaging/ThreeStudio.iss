@@ -32,6 +32,9 @@ Source: "..\dist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\*.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\sdk\*"; DestDir: "{app}\sdk"; Flags: ignoreversion recursesubdirs
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.zh.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs
 Source: "..\Examples\TextMeter\project.three"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\TextMeter\main.rs"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\TextMeter\steps.json"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist

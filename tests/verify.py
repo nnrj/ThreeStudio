@@ -117,6 +117,8 @@ def on_button():
 
 def verify():
     (ROOT / "build").mkdir(exist_ok=True)
+    license_bytes = (ROOT / "LICENSE").read_bytes()
+    assert license_bytes.startswith(b"MIT License")
     with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="测试 project ") as tmp:
         for language in LANGUAGES:
             folder = Path(tmp) / language
@@ -125,11 +127,14 @@ def verify():
             assert created["project"]["language"] == language
             product = cli("package" if language == "cpp" else "build", folder, "--json")
             exe = Path(product["exe"])
+            runtime = exe if language in ("cpp", "c", "rust", "asm") else exe.parent / "ThreeUI.dll"
+            assert license_bytes in runtime.read_bytes(), (language, "Missing ThreeUI notice")
             check_window(exe, name, language)
             if language == "cpp":
                 assert Path(product["installer"]).exists()
                 with zipfile.ZipFile(product["zip"]) as z:
                     assert z.read(exe.name) == exe.read_bytes()
+                    assert z.read("ThreeUI-LICENSE.txt") == license_bytes
                 check_window(folder, name, language, "preview")
                 check_window(folder, name, language, "debug")
                 print("Native preview and before/after event trace OK", flush=True)

@@ -7,6 +7,18 @@ namespace ThreeCore;
 
 public static class NativeForm
 {
+    // Keep the ThreeUI notice with standalone EXEs and DLLs, even outside a package.
+    internal static readonly byte[] License = ReadLicense();
+
+    static byte[] ReadLicense()
+    {
+        using var file = typeof(NativeForm).Assembly.GetManifestResourceStream("ThreeStudio.LICENSE")
+            ?? throw new InvalidDataException("Missing ThreeStudio license.");
+        var bytes = new byte[checked((int)file.Length)];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+
     // Runtime resources are written only to a freshly built staging binary.
     [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr BeginUpdateResource(string file, bool delete);
@@ -48,7 +60,8 @@ public static class NativeForm
         var bytes = memory.ToArray();
         var handle = BeginUpdateResource(file, false);
         if (handle == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
-        if (!UpdateResource(handle, 10, 501, 0, bytes, (uint)bytes.Length))
+        if (!UpdateResource(handle, 10, 501, 0, bytes, (uint)bytes.Length) ||
+            !UpdateResource(handle, 10, 502, 0, License, (uint)License.Length))
         {
             var error = new System.ComponentModel.Win32Exception();
             EndUpdateResource(handle, true);

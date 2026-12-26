@@ -210,6 +210,8 @@ public static class Builder
             cancel.ThrowIfCancellationRequested();
             if (product is "package" or "zip")
             {
+                // Name the bundled component explicitly so this doesn't license the user's own code.
+                File.WriteAllBytes(Path.Combine(output, "ThreeUI-LICENSE.txt"), NativeForm.License);
                 zip = baseName + ".zip";
                 ZipFile.CreateFromDirectory(output, Path.Combine(stage, zip));
             }

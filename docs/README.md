@@ -1,0 +1,16 @@
+# ThreeStudio · Documentation
+
+[中文](../README.zh.md) | [English](../README.md) · [MIT](../LICENSE)
+
+| Language | 01 · Start | 02 · Automate | 03 · Publish |
+| --- | --- | --- | --- |
+| English | [Your first tool](./en/README.md) | [CLI and AI automation](./en/automation.md) | [Building and publishing](./en/publishing.md) |
+| 简体中文 | [第一个小工具](./zh-Hans/README.md) | [命令行与 AI 自动化](./zh-Hans/automation.md) | [编译与发布](./zh-Hans/publishing.md) |
+| 繁體中文 | [第一個小工具](./zh-Hant/README.md) | [命令列與 AI 自動化](./zh-Hant/automation.md) | [編譯與發佈](./zh-Hant/publishing.md) |
+| 日本語 | [最初のツールを作る](./ja/README.md) | [CLI と AI による自動化](./ja/automation.md) | [ビルドと配布](./ja/publishing.md) |
+| Français | [Votre premier outil](./fr/README.md) | [Ligne de commande et IA](./fr/automation.md) | [Compilation et distribution](./fr/publishing.md) |
+| Русский | [Первое приложение](./ru/README.md) | [Командная строка и ИИ](./ru/automation.md) | [Сборка и распространение](./ru/publishing.md) |
+
+Each guide links to the same topic in the other five languages. These pages also work offline in the portable ZIP and the installed copy of ThreeStudio.
+
+每篇文档顶部都可以切换到其他语言的同一主题。在便携包或安装目录中打开本文件也能离线阅读。

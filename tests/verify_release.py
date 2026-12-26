@@ -3,6 +3,8 @@ import ctypes as ct
 from ctypes import wintypes as win
 from pathlib import Path
 import json
+import posixpath
+import re
 import subprocess
 import tempfile
 import time
@@ -11,6 +13,25 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 RELEASE = "ThreeStudio-0.1.0-x64"
+
+def check_docs(archive):
+    documents = {"README.md", "README.zh.md", "docs/README.md"}
+    for locale in ("en", "zh-Hans", "zh-Hant", "ja", "fr", "ru"):
+        for page in ("README.md", "automation.md", "publishing.md"):
+            documents.add(f"docs/{locale}/{page}")
+    assert archive.read("LICENSE") == (ROOT / "LICENSE").read_bytes()
+    paths = set(archive.namelist())
+    assert documents <= paths, documents - paths
+    for path in documents:
+        raw = archive.read(path)
+        assert raw == (ROOT / path).read_bytes(), path
+        for link in re.findall(r"\]\(([^)]+)\)", raw.decode("utf-8")):
+            if "://" in link or link.startswith("#"):
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), link.split("#")[0]))
+            assert target in paths, (path, link)
+            assert (ROOT / target).is_file(), target
+    print("License, six language guides and offline Markdown links OK")
 
 def check_studio(app):
     user = ct.WinDLL("user32", use_last_error=True)
@@ -55,6 +76,7 @@ def verify():
         target = Path(tmp)
         with zipfile.ZipFile(DIST / (RELEASE + ".zip")) as archive:
             assert archive.testzip() is None
+            check_docs(archive)
             for item in archive.namelist():
                 assert "out" not in Path(item).parts
                 assert archive.read(item) == (DIST / item).read_bytes()

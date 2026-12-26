@@ -1,0 +1,129 @@
+# ThreeStudio 0.1.0
+
+[中文](./README.zh.md) | [English](./README.md)
+
+ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标设计窗体，双击控件编写事件，直接预览、调试、编译和打包。IDE 和命令行使用同一个工程内核，生成的程序使用 ThreeUI 原生控件库。
+
+**[使用手册](./docs/README.md)**　[English](./docs/en/README.md) · [简体中文](./docs/zh-Hans/README.md) · [繁體中文](./docs/zh-Hant/README.md) · [日本語](./docs/ja/README.md) · [Français](./docs/fr/README.md) · [Русский](./docs/ru/README.md)
+
+[动手制作第一个工具](./docs/zh-Hans/README.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
+
+## 立即体验
+
+1. 在 Windows 10 / 11 x64 上安装 .NET 10 Desktop Runtime x64。解压便携包后保持目录完整，或运行安装程序选择安装位置。双击 `ThreeStudio.exe`。
+2. 启动后是一个未保存的 C++ 示例。按 **F4** 预览真实 Win32 窗体，不需要 C++ 编译器，不执行事件代码。关闭预览回到设计器。
+3. 按 **F5**，首次保存时选一个新的空文件夹。编译完成后，输入名字并点按钮。每次编译的结果都在工程下的 `out/<程序名>-<版本>-<编号>/bin/`，输出面板有打开目录按钮。
+4. 在工具箱单击或拖入控件，拖动右下角调整大小。在属性面板修改位置、宽高、文本和标识符。双击控件跳转到代码或生成默认事件。设计、代码和 JSON 可以切换编辑。使用 Ctrl+Z / Ctrl+Y 撤销和重做。
+5. 点右上角的工具链按钮检查所需编译器，设置中可选择 Inno Setup 和界面语言。默认跟随 Windows 显示语言，支持 English、简体中文、繁體中文、日本語、Français、Русский。无法匹配时使用英语。部分编译器和内核诊断保留原文。
+
+| 操作 | 快捷键 |
+| --- | --- |
+| 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
+| 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S |
+| 原生预览 / 编译运行 / 编译 | F4 / F5 / F6 |
+| 发布安装包和 ZIP | F7，单独生成 ZIP 可用发布菜单 |
+| 启动事件调试 | F9，操作应用后会在事件前后暂停并显示控件状态 |
+| 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
+
+**Rust 示例**　将整个 `Examples/TextMeter` 文件夹复制到自己的开发目录，用 Ctrl+O 打开其中的 [project.three](./Examples/TextMeter/project.three)，按 F5。它会在输入时实时统计 Unicode 标量值、非空白字符数、行数和 UTF-8 字节数。换行统一为 LF，组合字符可能计为多个标量。可查看[事件代码](./Examples/TextMeter/main.rs)和[自动测试步骤](./Examples/TextMeter/steps.json)。
+
+## 工程与编译环境
+
+IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使用 C++ Win32、系统通用控件和 GDI。安装 IDE 不会自动安装编译器。按所选语言准备对应工具即可。
+
+| 编程语言 | 标识与源文件 | 构建和分发 |
+| --- | --- | --- |
+| C++20 / C17 | `cpp` · main.cpp / `c` · main.c | MSVC x64 及 Windows SDK，静态链接单 EXE |
+| Rust | `rust` · main.rs | rustc，默认工具链 x86_64-pc-windows-msvc，MSVC 链接工具和 Windows SDK，单 EXE |
+| 汇编 | `asm` · main.asm | MSVC 的 ml64.exe、link.exe 及 Windows SDK，MASM x64，单 EXE |
+| C# / VB.NET | `csharp` · main.cs / `vbnet` · main.vb | Windows .NET Framework 4.x 的 64 位 csc / vbc，目标机需要对应 Framework 及随包 ThreeUI.dll |
+| Python | `python` · main.py | 64 位 Python 3，PATH 中有 python 和 pythonw，分发包含脚本和原生启动器，目标机也需要 Python |
+| Java | `java` · main.java | 64 位 JDK 22+，PATH 中有 javac 和 javaw，目标机需要 64 位 Java 22+ |
+
+安装包使用 Inno Setup。自动检测 PATH 和常用目录，也可在设置里指定 ISCC.exe。发布项目时保留整个 bin 目录，使用 ZIP 或安装包可一次包含其中所有文件。安装包允许自选目录，不会内置或下载 .NET、Python 和 Java 运行时。
+
+每个工程由 `project.three`（UTF-8 JSON，schema 1）和一份 `main.*` 事件代码组成。编译时将事件嵌入语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`），自动生成入口和分派函数。请避免在事件代码里重复定义入口点。界面和代码分别保存，重命名控件时需要同步检查源代码中的控件 ID。另存为只写出工程及源文件，外部模型请一起复制。
+
+- 窗体的 name 是可执行文件名，使用字母开头的英文标识，可包含数字、下划线和短横线。title 是显示标题，可以包含中文。控件 id 必须唯一。
+- 坐标为 96 DPI 下的逻辑像素。stretchX 和 stretchY 使控件随窗体变化调整尺寸。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
+- 14 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布和三维模型。控件按类型触发默认的点击、改变或选择事件。
+- `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
+- C ABI 见源码中的 `Native/ThreeUI.h` 或发行包中的 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。
+
+## 命令行和 AI 自动化
+
+在含 `three.exe` 的目录执行以下 PowerShell 示例。源码构建后该目录为 `dist`。工程建议放在有写权限的独立目录。
+
+```powershell
+.\three.exe tools
+.\three.exe discover --json
+.\three.exe new "$HOME\HelloRust" --lang rust --name HelloRust --sample
+.\three.exe inspect "$HOME\HelloRust" --json
+.\three.exe form "$HOME\HelloRust" --title "Rust 示例"
+.\three.exe set "$HOME\HelloRust" --id go --text "打招呼"
+.\three.exe preview "$HOME\HelloRust"
+.\three.exe run "$HOME\HelloRust"
+.\three.exe package "$HOME\HelloRust"
+.\three.exe new "$HOME\HelloAsm" --lang asm --name HelloAsm --sample
+.\three.exe build "$HOME\HelloAsm"
+```
+
+去掉 `--sample` 创建空白工程。可使用 `add`、`set`、`remove`、`bind`、`code --file` 编辑。`debug` 输出事件前后快照并自动继续。`test` 会构建并执行真实的隐藏窗口，模拟操作并校验控件状态。示例工程复制到 `$HOME\TextMeter` 后可执行以下命令。
+
+```powershell
+.\three.exe test "$HOME\TextMeter" --steps "$HOME\TextMeter\steps.json" --json
+```
+
+`three json request.json` 或 `three json -` 接收单个 UTF-8 JSON 请求。标准输出是 `{"ok":true,"result":...}` 或 `{"ok":false,"error":"..."}`，日志写到标准错误。失败退出码非零。下例把 project 改成已有的 Rust 示例路径即可运行。
+
+```json
+{
+  "op": "app.test",
+  "project": "D:/Projects/HelloRust",
+  "args": {
+    "steps": [
+      {"op":"setText","id":"name","text":"世界"},
+      {"op":"click","id":"go"},
+      {"op":"expect","id":"output","properties":{"text":"Hello, 世界"}}
+    ]
+  }
+}
+```
+
+`discover` 列出操作和参数。`project.get` 返回工程、代码和 revision。批量编辑可先用 `project.check` 预检，再改成 `project.apply` 提交，建议带上刚读取的 baseRevision。预检校验结构，不运行编译器。批量编辑只在全部命令有效后写盘。外部工具操作磁盘上的工程，IDE 内的未保存改动不会自动同步。冲突时先另存一份再重新打开。
+
+```json
+{
+  "op": "project.check",
+  "project": "D:/Projects/HelloRust",
+  "args": {"commands": [
+    {"op":"component.add","args":{"kind":"Button","id":"about","text":"关于","x":396,"y":244,"width":148,"height":32}},
+    {"op":"event.bind","args":{"id":"about"}}
+  ]}
+}
+```
+
+内置 AI 助手可选。设置中填写兼容 Chat Completions 的完整 HTTPS 地址或本机回环 HTTP 地址、模型名，以及保存令牌的环境变量名。只有主动发送时才会向该地址提交指令、工程布局、事件代码、组件 API 和模板。返回的编辑操作先预览、确认后应用，可以撤销。请检查生成的源码再运行。编译和测试均会使用本机权限，只对可信工程执行。
+
+## 从源码构建
+
+在源码根目录用 PowerShell 执行。需要 .NET 10 SDK x64、Visual Studio 的桌面 C++ 生成工具、Windows SDK 和 Inno Setup 7。完整测试需要上表中的全部工具链。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
+```
+
+- `-NoInstaller` 只构建运行目录，`-Inno "完整路径\ISCC.exe"` 手动指定编译器。已有原生 SDK 并且 Native 未变更时可用 `-SkipNative`。
+- `Core` 管理工程、命令、构建和事件调试。`Studio` 是 WPF 设计器。`Cli` 是命令行入口。`Native` 和 `Sdk` 提供运行时及模板。`tests` 包含六语言窗口检查和生成程序的集成测试。
+- `dist` 内有 IDE、CLI、SDK、示例、文档和许可证，以及完整构建时的便携 ZIP 和安装程序。`build`、`dist`、`bin`、`obj`、工程的 `out` 均可重新生成。
+
+## 当前范围
+
+这是首个可用版本。每个工程一个窗体和一个事件源文件。编辑器提供基础文本编辑，调试粒度是控件事件。多窗体、源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
+
+## 开源许可
+
+ThreeStudio、ThreeUI、语言模板和随附示例采用 [MIT 许可证](./LICENSE)。你可以为自己编写的应用代码选择许可证，包括用于商业闭源软件。分发 ThreeStudio 或其中的实质性部分时，请保留版权声明及许可文本。
+
+生成的程序将 ThreeUI 许可嵌入原生 EXE 或 `ThreeUI.dll`。使用发布功能生成的 ZIP 和安装包还附有 `ThreeUI-LICENSE.txt`。该文件说明 ThreeUI 的授权，应用自身及其他依赖的授权请另行注明。
