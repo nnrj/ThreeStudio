@@ -11,6 +11,7 @@ extern "C" {
     fn ui_value(id: *const c_char) -> i32;
     fn ui_set_value(id: *const c_char, value: i32);
     fn ui_enable(id: *const c_char, enabled: i32);
+    fn ui_enabled(id: *const c_char) -> i32;
     fn ui_focus(id: *const c_char);
     fn ui_close();
     fn ui_show_form(id: *const c_char);
@@ -19,6 +20,8 @@ extern "C" {
     fn ui_clear(id: *const c_char);
     fn ui_line(id: *const c_char, x: i32, y: i32, x2: i32, y2: i32, rgb: i32);
     fn ui_rect(id: *const c_char, x: i32, y: i32, w: i32, h: i32, rgb: i32);
+    fn ui_ellipse(id: *const c_char, x: i32, y: i32, w: i32, h: i32, rgb: i32);
+    fn ui_draw_text(id: *const c_char, x: i32, y: i32, text: *const c_char, rgb: i32);
 }
 fn string(s: &str) -> CString { CString::new(s.replace('\0', "")).unwrap() }
 fn text(id: &str) -> String {
@@ -29,6 +32,7 @@ fn message(s: &str) { unsafe { ui_message(string(s).as_ptr()) } }
 fn value(id: &str) -> i32 { unsafe { ui_value(string(id).as_ptr()) } }
 fn set_value(id: &str, n: i32) { unsafe { ui_set_value(string(id).as_ptr(), n) } }
 fn enable(id: &str, enabled: bool) { unsafe { ui_enable(string(id).as_ptr(), i32::from(enabled)) } }
+fn enabled(id: &str) -> bool { unsafe { ui_enabled(string(id).as_ptr()) != 0 } }
 fn focus(id: &str) { unsafe { ui_focus(string(id).as_ptr()) } }
 fn close() { unsafe { ui_close() } }
 fn show_form(id: &str) { unsafe { ui_show_form(string(id).as_ptr()) } }
@@ -40,6 +44,12 @@ fn line(id: &str, x: i32, y: i32, x2: i32, y2: i32, rgb: i32) {
 }
 fn rect(id: &str, x: i32, y: i32, width: i32, height: i32, rgb: i32) {
     unsafe { ui_rect(string(id).as_ptr(), x, y, width, height, rgb) }
+}
+fn ellipse(id: &str, x: i32, y: i32, width: i32, height: i32, rgb: i32) {
+    unsafe { ui_ellipse(string(id).as_ptr(), x, y, width, height, rgb) }
+}
+fn draw_text(id: &str, x: i32, y: i32, text: &str, rgb: i32) {
+    unsafe { ui_draw_text(string(id).as_ptr(), x, y, string(text).as_ptr(), rgb) }
 }
 
 /*CODE*/

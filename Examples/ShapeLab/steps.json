@@ -1,0 +1,11 @@
+[
+  {"op":"expect","id":"model","properties":{"value":1}},
+  {"op":"click","id":"chart"},
+  {"op":"expect","id":"status","properties":{"text":"Quarterly totals"}},
+  {"op":"click","id":"clearPlot"},
+  {"op":"expect","id":"status","properties":{"text":"Click the canvas to draw"}},
+  {"op":"click","id":"switchMode"},
+  {"op":"expect","id":"model","properties":{"value":2}},
+  {"op":"click","id":"model"},
+  {"op":"expect","id":"model","properties":{"value":0}}
+]

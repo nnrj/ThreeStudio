@@ -55,7 +55,13 @@ Width|Width|宽度|寬度|幅|Largeur|Ширина
 Height|Height|高度|高度|高さ|Hauteur|Высота
 Text|Text|文本|文字|テキスト|Texte|Текст
 Items|Items (separate with ｜)|选项（用半角竖线分隔）|項目（以半形直線分隔）|項目（半角の縦棒で区切る）|Éléments (barre verticale)|Пункты (вертикальная черта)
-ModelPath|OBJ path · blank for cube|OBJ 相对路径 · 留空显示立方体|OBJ 相對路徑 · 留空顯示立方體|OBJ パス · 空欄で立方体|OBJ relatif · vide pour un cube|Путь OBJ · пусто для куба
+ModelPath|Model path · blank for cube|模型相对路径 · 留空显示立方体|模型相對路徑 · 留空顯示立方體|モデルパス · 空欄で立方体|Chemin relatif · vide pour un cube|Путь модели · пусто для куба
+ImportModel|Import model and save|导入模型并保存|匯入模型並儲存|モデルを読み込み保存|Importer et enregistrer|Импорт и сохранение
+ImportModelTip|OBJ, glTF or GLB. External models are copied into the project.|OBJ、glTF 或 GLB。外部模型将复制到工程中。|OBJ、glTF 或 GLB。外部模型將複製到專案中。|OBJ、glTF、GLB をプロジェクトにコピーします。|Copie les modèles OBJ, glTF ou GLB dans le projet.|Копирует модели OBJ, glTF и GLB в проект.
+Wireframe|Wireframe|线框|線框|ワイヤーフレーム|Fil de fer|Каркас
+SolidModel|Solid|实体|實體|ソリッド|Surface pleine|Сплошная модель
+ModelEdges|Solid with edges|实体和边线|實體和邊線|ソリッドとエッジ|Surface et arêtes|Поверхность с рёбрами
+OrbitHint|Drag to rotate, scroll to zoom, right-click to reset in preview.|预览时拖动旋转，滚轮缩放，右键复位。|預覽時拖曳旋轉，滾輪縮放，右鍵重設。|プレビューでドラッグして回転、ホイールでズーム、右クリックでリセット。|Aperçu · glisser pour tourner, molette pour zoomer, clic droit pour réinitialiser.|В просмотре мышь вращает, колесо меняет масштаб, правая кнопка сбрасывает вид.
 Value|Value|数值|數值|値|Valeur|Значение
 Enabled|Enabled|启用|啟用|有効|Activé|Активен
 Anchors|Resize anchors|窗口缩放锚定|視窗縮放錨定|サイズ変更時の配置|Ancrage à la fenêtre|Привязка к окну

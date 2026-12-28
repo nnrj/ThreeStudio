@@ -20,10 +20,11 @@ foreach ($file in 'ThreeUI.h','ThreeUI.lib','start.obj','ThreeUI.dll','PythonHos
     Copy-Item -LiteralPath "$build\sdk\$file" -Destination "$dest\sdk" -Force
 }
 Copy-Item -Path "$root\Sdk\*.in" -Destination "$dest\sdk" -Force
-$samples = foreach ($name in 'TextMeter','LineTidy','ListMaker') {
+$samples = foreach ($name in 'TextMeter','LineTidy','ListMaker','ShapeLab') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
 $samples += 'Examples/LineTidy/Options.rs'
+$samples += 'Examples/ShapeLab/crystal.obj'
 $samples += 'Examples/CaseTools/project.three','Examples/CaseTools/main.bas','Examples/CaseTools/steps.json'
 $documents = @('LICENSE','THIRD-PARTY-NOTICES.txt','README.md','README.zh.md')
 $documents += Get-ChildItem -LiteralPath "$root\docs" -File -Filter '*.md' -Recurse | ForEach-Object {
@@ -49,6 +50,8 @@ if ($Test) {
     if ($LASTEXITCODE) { throw 'Layout tests failed.' }
     & python "$root\tests\verify_containers.py"
     if ($LASTEXITCODE) { throw 'Container tests failed.' }
+    & python "$root\tests\verify_graphics.py"
+    if ($LASTEXITCODE) { throw 'Graphics tests failed.' }
 }
 if (!$NoInstaller) {
     if (!$Inno) {

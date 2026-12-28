@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "ShapeLab",
+  "language": "rust",
+  "version": "1.0.0",
+  "title": "ShapeLab",
+  "width": 676,
+  "height": 392,
+  "controls": [
+    { "kind": "Model3D", "id": "model", "x": 20, "y": 60, "width": 300, "height": 246, "anchorY": "stretch", "text": "crystal.obj", "value": 1, "handler": "cycle" },
+    { "kind": "Canvas", "id": "chart", "x": 344, "y": 60, "width": 312, "height": 246, "anchorX": "stretch", "anchorY": "stretch", "handler": "draw" },
+    { "kind": "Button", "id": "render", "x": 344, "y": 324, "width": 146, "height": 40, "anchorY": "bottom", "text": "Draw chart", "handler": "draw" },
+    { "kind": "Button", "id": "clearPlot", "x": 508, "y": 324, "width": 148, "height": 40, "anchorY": "bottom", "text": "Clear", "handler": "erase" },
+    { "kind": "Button", "id": "switchMode", "x": 20, "y": 324, "width": 300, "height": 40, "anchorY": "bottom", "text": "Change model style", "handler": "cycle" },
+    { "kind": "Label", "id": "help", "x": 20, "y": 16, "width": 300, "height": 28, "text": "Drag to rotate · scroll to zoom" },
+    { "kind": "Label", "id": "status", "x": 344, "y": 16, "width": 312, "height": 28, "text": "Click the canvas to draw" }
+  ]
+}

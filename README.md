@@ -1,4 +1,4 @@
-# ThreeStudio 0.7.0
+# ThreeStudio 0.8.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -79,12 +79,14 @@ The IDE uses WPF on .NET 10. The designer shows representations of controls. Bot
 
 ThreeStudio looks for Inno Setup on PATH and in common installation directories. You can also specify ISCC.exe in Settings. Distribute the entire bin folder, or use a ZIP or installer to include its contents. Installers let users choose a destination. They do not bundle or download .NET, Python or Java runtimes.
 
-A project contains `project.three` (UTF-8 JSON, schema 1), `main.*` and optional source files listed in `modules`. All sources live in the project directory and use the same language. ThreeStudio inserts the main file and then each module in list order into a single template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release). All files share a scope. For C and C++, declare functions before calling them. The template generates the entry point and event dispatcher. Check references in your code when renaming controls. **Save a copy** writes the layout and all included source files. Copy external models separately.
+A project contains `project.three` (UTF-8 JSON, schema 1), `main.*` and optional source files listed in `modules`. All sources live in the project directory and use the same language. ThreeStudio inserts the main file and then each module in list order into a single template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release). All files share a scope. For C and C++, declare functions before calling them. The template generates the entry point and event dispatcher. Check references in your code when renaming controls. **Save a copy** copies the layout, included sources and referenced models. Asset name conflicts receive a numeric suffix.
 
 - The project's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. Each form's `title` is the visible caption and supports Unicode. Control IDs must be unique across the project.
 - Coordinates are logical pixels at 96 DPI. Use `anchorX` and `anchorY` for horizontal and vertical resize behavior. Older projects can keep `stretchX` and `stretchY` where no anchor is set. Combo boxes and list boxes use `|` to separate items in `text`, with a zero-based index in `value`.
 - The 20 controls include labels, buttons, single-line and multiline text boxes, check boxes, radio buttons, combo boxes, list boxes, sliders, progress bars, date pickers, separators, a 2D canvas, a 3D model viewer, panels, group boxes, tabs, menus, toolbars and status bars. Interactive controls expose a default click, change or selection event.
-- Use `ui_line`, `ui_rect` and `ui_clear` on a `Canvas`. Leave a `Model3D` control's `text` empty for a cube, or enter a project-relative OBJ path such as `models/chair.obj`. The app embeds a wireframe of the model. Drag horizontally to rotate it.
+- A `Canvas` supports `ui_line`, `ui_rect`, `ui_ellipse`, `ui_draw_text` and `ui_clear`. Use logical pixels and `0xRRGGBB` colours. Try the [ShapeLab source](./Examples/ShapeLab/main.rs) and its [test steps](./Examples/ShapeLab/steps.json).
+- Add a `Model3D` and import OBJ, glTF 2.0 or GLB. Leave the path blank for a cube. Press F4 to preview. Drag to rotate, scroll to zoom and right-click to reset. Set `value` to 0 for wireframe, 1 for solid or 2 for solid with edges. The compiled app embeds the geometry. CLI examples include `three import-model MyApp --id model --path chair.glb` and `three save-copy MyApp --destination CopyOfMyApp`.
+- The [glTF 2.0](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc) importer handles static triangles, node transforms and base colours. Use self-contained GLB or local `.bin` buffers at or below the model directory. Importing an external glTF embeds these buffers. Textures, skins, animation and compression extensions are unsupported. Limits are 32 MiB per file, 200,000 vertices and 200,000 triangles per model. OBJ polygons use a triangle fan. Triangulate concave faces before import.
 - The C ABI is in `Native/ThreeUI.h` in the source tree and `sdk/ThreeUI.h` in a release. Strings use UTF-8. Call UI functions on the UI thread. Copy the pointer's contents before calling `ui_get_text` again. Each language template contains its bindings. The Rust sample uses `text("input")`, `set_text("stats", ...)` and `focus("input")`. MASM uses the Windows x64 calling convention. Its sample echoes the input to the output label.
 
 ## CLI and AI automation
@@ -159,7 +161,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## Current scope
 
-Each project supports up to 32 modeless windows and 1,024 controls. Existing single-file projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
+Each project supports up to 32 modeless windows and 1,024 controls. Existing single-file projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and 3D animation are not yet available. Release binaries are unsigned.
 
 ## License
 

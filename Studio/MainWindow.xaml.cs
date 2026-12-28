@@ -391,7 +391,14 @@ public partial class MainWindow : Window
             if (picker.ShowDialog(this) != true) return false;
             dir = picker.FolderName;
         }
-        if (copy || dir != directory || Wire.Revision(project) != diskRevision)
+        if (directory != null && !string.Equals(dir,directory,StringComparison.OrdinalIgnoreCase))
+        {
+            project = ProjectStore.SaveCopy(directory,dir,project);
+            undo.Clear();
+            redo.Clear();
+            Render();
+        }
+        else if (copy || dir != directory || Wire.Revision(project) != diskRevision)
             ProjectStore.Save(dir, project, dir == directory ? diskRevision : null);
         else if (Wire.Revision(ProjectStore.Load(dir)) != diskRevision)
             throw new IOException(T("Conflict"));

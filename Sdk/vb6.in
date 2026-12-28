@@ -2,8 +2,6 @@
     Private ClassicOwner As String = "MainForm"
     Private Const vbChecked As Short = 1
     Private Const vbUnchecked As Short = 0
-    <DllImport(UiLibrary)> Private Function ui_enabled(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String) As Integer
-    End Function
 
     Private Class ClassicObject
         Private ReadOnly key As String
@@ -44,7 +42,7 @@
         End Property
         Public Property Enabled As Boolean
             Get
-                Return ui_enabled(key) <> 0
+                Return App.Enabled(key)
             End Get
             Set(b As Boolean)
                 Enable(key, b)

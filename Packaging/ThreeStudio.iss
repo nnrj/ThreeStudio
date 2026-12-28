@@ -1,5 +1,5 @@
 #ifndef StudioVersion
-  #define StudioVersion "0.7.0"
+  #define StudioVersion "0.8.0"
 #endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}
@@ -53,6 +53,11 @@ Source: "..\Examples\ListMaker\steps.json"; DestDir: "{app}\Examples\ListMaker";
 Source: "..\Examples\CaseTools\project.three"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
 Source: "..\Examples\CaseTools\main.bas"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
 Source: "..\Examples\CaseTools\steps.json"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
+
+Source: "..\Examples\ShapeLab\project.three"; DestDir: "{app}\Examples\ShapeLab"; Flags: onlyifdoesntexist
+Source: "..\Examples\ShapeLab\main.rs"; DestDir: "{app}\Examples\ShapeLab"; Flags: onlyifdoesntexist
+Source: "..\Examples\ShapeLab\crystal.obj"; DestDir: "{app}\Examples\ShapeLab"; Flags: onlyifdoesntexist
+Source: "..\Examples\ShapeLab\steps.json"; DestDir: "{app}\Examples\ShapeLab"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\ThreeStudio"; Filename: "{app}\ThreeStudio.exe"

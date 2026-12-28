@@ -53,7 +53,7 @@ public sealed class CodeMap
         if (mode == "vb6")
             foreach (var name in "Caption Text Enabled SetFocus ListIndex Show Hide Visible Unload MsgBox vbChecked vbUnchecked vbCrLf Trim Left Right Len Mid CStr".Split(' '))
                 yield return name;
-        foreach (var method in "text set_text message value set_value enable focus close show_form hide_form form_visible clear line rect".Split(' '))
+        foreach (var method in "text set_text message value set_value enable enabled focus close show_form hide_form form_visible clear line rect ellipse draw_text".Split(' '))
         {
             string pascal = string.Concat(method.Split('_').Select(s => char.ToUpperInvariant(s[0]) + s[1..]));
             yield return mode switch

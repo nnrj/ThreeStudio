@@ -14,6 +14,8 @@ public static class Operations
         {
             ["project.create"] = "name, language, sample?, template? (empty, sample or forms)",
             ["project.get"] = "returns project, code and revision",
+            ["project.copy"] = "destination (new project folder, includes model assets)",
+            ["model.import"] = "id (Model3D), path (local OBJ, glTF 2.0 or GLB). Imports an asset and saves the project. Modes 0 wireframe, 1 solid, 2 solid with edges.",
             ["form.add"] = "id, title?, width?, height? (secondary window, default size 420x280)",
             ["form.set"] = "form? (default MainForm), title?, width?, height?, id? (rename secondary), name?, version? (main only)",
             ["form.remove"] = "id (removes secondary window, its controls and incoming button links, keeps event source)",
@@ -295,6 +297,14 @@ public static class Operations
             switch (op)
             {
                 case "project.get": break;
+                case "project.copy":
+                    string destination = ProjectStore.DirectoryFor(String(args,"destination"));
+                    p = ProjectStore.SaveCopy(directory,destination,p);
+                    directory = destination;
+                    break;
+                case "model.import":
+                    p = ProjectStore.ImportModel(directory,p,String(args,"id"),String(args,"path"),revision);
+                    break;
                 case "preview.run": return new { exitCode = await Builder.Preview(p,directory,cancel,args["form"]?.GetValue<string>() ?? Project.Main) };
                 case "project.apply":
                 case "project.check":

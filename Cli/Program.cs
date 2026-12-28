@@ -12,13 +12,15 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.7 · Windows x64
+            ThreeStudio 0.8 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
             three remove-form <directory> --id Options
             three add <directory> --kind Button --id go --x 16 --y 20 --text OK [--form MainForm] [--parent tabs --page 0] [--targetForm Options]
             three set <directory> --id go --text "Go"
+            three import-model <directory> --id model --path view.glb
+            three save-copy <directory> --destination NewFolder
             three arrange <directory> --ids one,two,three --action left
             three move <directory> --ids one,two --dx 8 --dy -4
             three move <directory> --ids one,two --form Options [--x 24 --y 16]
@@ -75,6 +77,7 @@ static JsonObject Parse(string[] tokens)
     string op = tokens[0] switch
     {
         "new" => "project.create", "inspect" => "project.get", "check" => "project.check",
+        "import-model" => "model.import", "save-copy" => "project.copy",
         "add" => "component.add", "set" => "component.set", "remove" => "component.remove",
         "arrange" => "layout.arrange", "move" => "layout.move", "copy" => "layout.copy", "anchor" => "layout.anchor",
         "form" => "form.set", "add-form" => "form.add", "remove-form" => "form.remove",

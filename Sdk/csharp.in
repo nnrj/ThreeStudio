@@ -20,6 +20,9 @@ internal static class App
     [DllImport(Lib,EntryPoint="ui_clear")] static extern void Clear([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
     [DllImport(Lib,EntryPoint="ui_line")] static extern void Line([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, int x2, int y2, int rgb);
     [DllImport(Lib,EntryPoint="ui_rect")] static extern void Rect([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, int width, int height, int rgb);
+    [DllImport(Lib,EntryPoint="ui_enabled")] static extern bool Enabled([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+    [DllImport(Lib,EntryPoint="ui_ellipse")] static extern void Ellipse([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, int width, int height, int rgb);
+    [DllImport(Lib,EntryPoint="ui_draw_text")] static extern void DrawText([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, [MarshalAs(UnmanagedType.LPUTF8Str)] string text, int rgb);
     static string TextOf(string id)
     {
         IntPtr p = ui_get_text(id);

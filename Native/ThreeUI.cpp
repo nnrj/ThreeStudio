@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "ThreeUI.h"
+#include "Graphics.h"
 
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
@@ -15,12 +16,13 @@
 #pragma comment(linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
 namespace {
+enum class Drawing { Line, Rect, Ellipse, Text };
 struct Shape {
     int x, y, a, b;
     COLORREF color;
-    bool rect;
+    Drawing kind;
+    std::wstring label;
 };
-struct Segment { float a[3], b[3]; };
 struct Form {
     std::string id;
     std::wstring caption;
@@ -43,9 +45,9 @@ struct Widget {
     std::vector<std::wstring> entries;
     HWND window{};
     std::vector<Shape> shapes;
-    std::vector<Segment> mesh;
-    float angle = 0.45f;
-    int lastX{};
+    graphics::Mesh mesh;
+    int lastX{}, lastY{};
+    bool dragged{};
 };
 struct Reader {
     const BYTE *data;
@@ -126,7 +128,7 @@ void loadForm() {
     auto res = FindResourceW(module, MAKEINTRESOURCEW(501), RT_RCDATA);
     if (!res) throw 1;
     Reader r{(const BYTE *)LockResource(LoadResource(module, res)), SizeofResource(module, res)};
-    if (r.number() != 3) throw 1;
+    if (r.number() != 4) throw 1;
     int count = r.number();
     int start = r.number();
     if (count < 1 || count > 32 || start < 0 || start >= count) throw 1;
@@ -174,13 +176,27 @@ void loadForm() {
                 }
                 if (c.kind != "TabControl") c.value = -1;
             }
-            int lines = r.number();
-            if (lines < 0 || lines > 200000) throw 1;
-            if (lines) {
-                size_t size = lines * sizeof(Segment);
-                auto bytes = r.take(size);
-                c.mesh.resize(lines);
-                memcpy(c.mesh.data(), bytes, size);
+            int vertices = r.number();
+            if (vertices < 0 || vertices > 200000) throw 1;
+            if (vertices) {
+                int lines = r.number(), faces = r.number();
+                if (lines < 1 || lines > 600000 || faces < 0 || faces > 200000) throw 1;
+                auto load = [&](auto &items, int count) {
+                    auto size = count * sizeof(items[0]);
+                    auto bytes = r.take(size);
+                    if (size) {
+                        items.resize(count);
+                        memcpy(items.data(),bytes,size);
+                    }
+                };
+                load(c.mesh.points,vertices);
+                load(c.mesh.edges,lines);
+                load(c.mesh.faces,faces);
+                auto valid = [vertices](int i) { return i >= 0 && i < vertices; };
+                for (auto p : c.mesh.points)
+                    if (!(fabsf(p.x) <= 1.001f && fabsf(p.y) <= 1.001f && fabsf(p.z) <= 1.001f)) throw 1;
+                for (auto e : c.mesh.edges) if (!valid(e.a) || !valid(e.b)) throw 1;
+                for (auto t : c.mesh.faces) if (!valid(t.a) || !valid(t.b) || !valid(t.c)) throw 1;
             }
         }
         // Parent windows must exist first. Event indices still follow the source list.
@@ -302,7 +318,10 @@ void testForm() {
                 SendMessageW(c.window, EM_REPLACESEL, TRUE, (LPARAM)input.c_str());
             }
         } else if (action == 2) {
-            if (enabled(c)) SendMessageW(c.window, BM_CLICK, 0, 0);
+            if (enabled(c)) {
+                if (c.kind == "Canvas" || c.kind == "Model3D") fire(index);
+                else SendMessageW(c.window,BM_CLICK,0,0);
+            }
         } else if (action == 3) {
             if (enabled(c)) {
                 ui_set_value(c.id.c_str(),arg);
@@ -340,54 +359,74 @@ LRESULT CALLBACK surface(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDOWN:
         SetCapture(window);
         c->lastX = (short)LOWORD(lp);
+        c->lastY = (short)HIWORD(lp);
+        c->dragged = false;
         return 0;
     case WM_MOUSEMOVE:
-        if (GetCapture() == window && !c->mesh.empty()) {
-            int x = (short)LOWORD(lp);
-            c->angle += (x - c->lastX) * 0.012f;
+        if (GetCapture() == window && !c->mesh.points.empty()) {
+            int x = (short)LOWORD(lp), y = (short)HIWORD(lp);
+            if (!c->dragged && abs(x-c->lastX)+abs(y-c->lastY) < 3) return 0;
+            c->dragged = true;
+            c->mesh.yaw -= (x-c->lastX)*.012f;
+            c->mesh.pitch -= (y-c->lastY)*.012f;
             c->lastX = x;
-            InvalidateRect(window, nullptr, FALSE);
+            c->lastY = y;
+            InvalidateRect(window,nullptr,FALSE);
         }
+        return 0;
+    case WM_MOUSEWHEEL:
+        if (c->mesh.points.empty()) break;
+        c->mesh.zoom = std::clamp(c->mesh.zoom*powf(1.13f,GET_WHEEL_DELTA_WPARAM(wp)/120.f),.25f,5.f);
+        InvalidateRect(window,nullptr,FALSE);
+        return 0;
+    case WM_RBUTTONUP:
+        c->mesh.reset();
+        InvalidateRect(window,nullptr,FALSE);
         return 0;
     case WM_LBUTTONUP:
         if (GetCapture() == window) {
             ReleaseCapture();
-            fire(GetDlgCtrlID(window) - 100);
+            if (!c->dragged) fire(GetDlgCtrlID(window) - 100);
         }
         return 0;
+    case WM_ERASEBKGND: return 1;
+    case WM_PRINTCLIENT:
     case WM_PAINT: {
         PAINTSTRUCT ps{};
-        auto dc = BeginPaint(window, &ps);
+        auto target = msg == WM_PAINT ? BeginPaint(window,&ps) : reinterpret_cast<HDC>(wp);
         RECT r{};
-        GetClientRect(window, &r);
-        FillRect(dc, &r, GetSysColorBrush(COLOR_WINDOW));
-        auto old = SelectObject(dc, GetStockObject(DC_PEN));
-        auto oldBrush = SelectObject(dc, GetStockObject(DC_BRUSH));
-        SetDCPenColor(dc, RGB(25, 105, 185));
-        const float cs = cosf(c->angle), sn = sinf(c->angle);
-        float scale = (float)std::min(r.right, r.bottom) * .28f;
-        auto project = [&](const float *p) {
-            auto x = p[0] * cs - p[2] * sn, z = p[0] * sn + p[2] * cs;
-            return POINT{r.right / 2 + (LONG)(x * scale), r.bottom / 2 - (LONG)((.92f * p[1] + .38f * z) * scale)};
-        };
-        for (const auto &edge : c->mesh) {
-            auto a = project(edge.a), b = project(edge.b);
-            MoveToEx(dc, a.x, a.y, nullptr);
-            LineTo(dc, b.x, b.y);
-        }
+        GetClientRect(window,&r);
+        auto buffer = CreateCompatibleDC(target);
+        auto image = CreateCompatibleBitmap(target,r.right,r.bottom);
+        auto dc = buffer && image ? buffer : target;
+        auto saved = SaveDC(dc);
+        if (dc == buffer) SelectObject(dc,image);
+        FillRect(dc,&r,GetSysColorBrush(COLOR_WINDOW));
+        SelectObject(dc,GetStockObject(DC_PEN));
+        SelectObject(dc,GetStockObject(DC_BRUSH));
+        SelectObject(dc,c->owner->font);
+        SetBkMode(dc,TRANSPARENT);
+        graphics::render(dc,r.right,r.bottom,c->mesh,c->value);
         for (const auto &s : c->shapes) {
-            SetDCPenColor(dc, s.color);
-            if (s.rect) {
-                SetDCBrushColor(dc, s.color);
-                Rectangle(dc, c->owner->px(s.x), c->owner->px(s.y), c->owner->px(s.x + s.a), c->owner->px(s.y + s.b));
-            } else {
-                MoveToEx(dc, c->owner->px(s.x), c->owner->px(s.y), nullptr);
-                LineTo(dc, c->owner->px(s.a), c->owner->px(s.b));
+            SetDCPenColor(dc,s.color);
+            SetDCBrushColor(dc,s.color);
+            int x = c->owner->px(s.x), y = c->owner->px(s.y);
+            int a = c->owner->px(s.a), b = c->owner->px(s.b);
+            switch (s.kind) {
+                case Drawing::Rect: Rectangle(dc,x,y,x+a,y+b); break;
+                case Drawing::Ellipse: Ellipse(dc,x,y,x+a,y+b); break;
+                case Drawing::Line: MoveToEx(dc,x,y,nullptr); LineTo(dc,a,b); break;
+                case Drawing::Text:
+                    SetTextColor(dc,s.color);
+                    TextOutW(dc,x,y,s.label.c_str(),(int)s.label.size());
+                    break;
             }
         }
-        SelectObject(dc, oldBrush);
-        SelectObject(dc, old);
-        EndPaint(window, &ps);
+        if (dc == buffer) BitBlt(target,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);
+        RestoreDC(dc,saved);
+        if (buffer) DeleteDC(buffer);
+        if (image) DeleteObject(image);
+        if (msg == WM_PAINT) EndPaint(window,&ps);
         return 0;
     }
     }
@@ -756,7 +795,7 @@ int ui_value(const char *id) {
     auto c = find(id);
     if (!c) return 0;
     auto &k = c->kind;
-    if (!c->entries.empty()) return c->value;
+    if (!c->entries.empty() || k == "Model3D") return c->value;
     UINT msg = k == "Slider" ? TBM_GETPOS : k == "ProgressBar" ? PBM_GETPOS :
                k == "ListBox" ? LB_GETCURSEL : k == "ComboBox" ? CB_GETCURSEL :
                (k == "CheckBox" || k == "RadioButton") ? BM_GETCHECK : 0;
@@ -766,6 +805,10 @@ void ui_set_value(const char *id, int value) {
     auto c = find(id);
     if (!c) return;
     auto &k = c->kind;
+    if (k == "Model3D" && value >= 0 && value <= 2) {
+        c->value = value;
+        InvalidateRect(c->window,nullptr,FALSE);
+    }
     if (k == "TabControl") selectPage(*c,value);
     if (k == "Slider") SendMessageW(c->window, TBM_SETPOS, TRUE, value);
     if (k == "ProgressBar") SendMessageW(c->window, PBM_SETPOS, value, 0);
@@ -813,11 +856,14 @@ void ui_clear(const char *id) {
         InvalidateRect(c->window, nullptr, TRUE);
     }
 }
-static void shape(const char *id, int x, int y, int a, int b, int rgb, bool rect) {
-    if (auto c = find(id)) {
-        c->shapes.push_back({x, y, a, b, RGB((rgb>>16)&255, (rgb>>8)&255, rgb&255), rect});
-        InvalidateRect(c->window, nullptr, FALSE);
+static void shape(const char *id, int x, int y, int a, int b, int rgb, Drawing kind, const char *text = nullptr) {
+    if (auto c = find(id); c && c->shapes.size() < 100000 && (c->kind == "Canvas" || c->kind == "Model3D")) {
+        auto coord = [](int n) { return std::clamp(n,-1000000,1000000); };
+        c->shapes.push_back({coord(x),coord(y),coord(a),coord(b),RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),kind,wide(text)});
+        InvalidateRect(c->window,nullptr,FALSE);
     }
 }
-void ui_line(const char *id, int x, int y, int a, int b, int rgb) { shape(id, x, y, a, b, rgb, false); }
-void ui_rect(const char *id, int x, int y, int w, int h, int rgb) { shape(id, x, y, w, h, rgb, true); }
+void ui_line(const char *id, int x, int y, int a, int b, int rgb) { shape(id,x,y,a,b,rgb,Drawing::Line); }
+void ui_rect(const char *id, int x, int y, int w, int h, int rgb) { shape(id,x,y,w,h,rgb,Drawing::Rect); }
+void ui_ellipse(const char *id, int x, int y, int w, int h, int rgb) { shape(id,x,y,w,h,rgb,Drawing::Ellipse); }
+void ui_draw_text(const char *id, int x, int y, const char *text, int rgb) { shape(id,x,y,0,0,rgb,Drawing::Text,text); }

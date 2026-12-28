@@ -454,6 +454,19 @@ public partial class MainWindow
             }
             if (w.Kind is "ProgressBar" or "Slider" or "CheckBox" or "RadioButton" or "ComboBox" or "ListBox")
                 Field(Inspector,"value","Value",w.Value);
+            if (w.Kind == "Model3D")
+            {
+                var browse = new Button { Content = T("ImportModel"), ToolTip = T("ImportModelTip"),
+                    Background = ColorOf("Wash"), Foreground = ColorOf("Accent"), Margin = new Thickness(0,4,0,6) };
+                browse.Click += (_,_) => Guard(ImportModel);
+                Inspector.Children.Add(browse);
+                var modes = new ComboBox { ItemsSource = new[] { T("Wireframe"),T("SolidModel"),T("ModelEdges") },
+                    SelectedIndex = w.Value, MinHeight = 28 };
+                modes.SelectionChanged += (_,_) => Changed();
+                fields["value"] = () => JsonValue.Create(modes.SelectedIndex)!;
+                Inspector.Children.Add(modes);
+                InspectorHint("OrbitHint");
+            }
             if (w.Kind == "Button" && project.Forms is { Count: > 0 })
             {
                 Inspector.Children.Add(new TextBlock { Text = T("TargetForm"), Foreground = ColorOf("Muted"),
@@ -485,6 +498,16 @@ public partial class MainWindow
             Inspector.Children.Add(edit);
         }
     }
+    void ImportModel()
+    {
+        var picker = new Microsoft.Win32.OpenFileDialog { Filter = "3D |*.glb;*.gltf;*.obj", CheckFileExists = true };
+        if (picker.ShowDialog(this) != true || !Save(false) || selected == null) return;
+        var next = ProjectStore.ImportModel(directory!,project,selected,picker.FileName,diskRevision!);
+        diskRevision = Wire.Revision(next);
+        Commit(next);
+        UpdateStatus("Saved");
+    }
+
     void CommitProperties()
     {
         if (!PropsChanged) return;

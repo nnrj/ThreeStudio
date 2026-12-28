@@ -96,6 +96,8 @@ def verify_components(folder):
 def on_button():
     clear("canvas")
     rect("canvas", 10, 10, 100, 30, 0x1441ca)
+    ellipse("canvas", 10, 50, 64, 30, 0x139672)
+    draw_text("canvas", 80, 61, "图表", 0x192333)
     line("canvas", 10, 10, 90, 90, 0x808080)
     set_text("label", text("listbox") + "/" + text("combobox"))
     set_value("progressbar", value("slider"))

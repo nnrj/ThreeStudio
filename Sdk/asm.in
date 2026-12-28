@@ -6,12 +6,15 @@ EXTERN ui_value:PROC
 EXTERN ui_set_value:PROC
 EXTERN ui_focus:PROC
 EXTERN ui_enable:PROC
+EXTERN ui_enabled:PROC
 EXTERN ui_close:PROC
 EXTERN ui_show_form:PROC
 EXTERN ui_hide_form:PROC
 EXTERN ui_form_visible:PROC
 EXTERN ui_line:PROC
 EXTERN ui_rect:PROC
+EXTERN ui_ellipse:PROC
+EXTERN ui_draw_text:PROC
 EXTERN ui_clear:PROC
 /*CODE*/
 .code

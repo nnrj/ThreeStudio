@@ -150,7 +150,7 @@ public sealed partial class Project : IFormLayout
             _ => ""
         };
         return new Widget { Id = id, Kind = kind, Text = text, X = x, Y = y, Width = w, Height = h,
-            Value = kind is "ProgressBar" or "Slider" ? 45 : 0 };
+            Value = kind is "ProgressBar" or "Slider" ? 45 : kind == "Model3D" ? 1 : 0 };
     }
 
     public static Project Create(string name, string language, bool sample, bool twoForms = false)
@@ -231,6 +231,8 @@ public sealed partial class Project : IFormLayout
                 throw new InvalidDataException($"Invalid or duplicate identifier: {c.Id}");
             if (c.Handler.Length != 0 && (c.Event == "" || !Regex.IsMatch(c.Handler, @"\A[A-Za-z_][A-Za-z0-9_]{0,79}\z")))
                 throw new InvalidDataException($"Invalid event handler: {c.Handler}");
+            if (c.Kind == "Model3D" && c.Value is < 0 or > 2)
+                throw new InvalidDataException("Model3D mode must be 0, 1 or 2.");
             if (c.Horizontal is not ("left" or "center" or "right" or "stretch") ||
                 c.Vertical is not ("top" or "center" or "bottom" or "stretch") ||
                 (c.StretchX && c.AnchorX != null) || (c.StretchY && c.AnchorY != null))
@@ -265,7 +267,7 @@ public static class Wire
         ?? throw new InvalidDataException("Empty project.");
 }
 
-public static class ProjectStore
+public static partial class ProjectStore
 {
     public const string FileName = "project.three";
     static readonly UTF8Encoding Utf8 = new(false, true);
@@ -301,7 +303,10 @@ public static class ProjectStore
         return p;
     }
 
-    public static void Save(string directory, Project p, string? expectedRevision)
+    public static void Save(string directory, Project p, string? expectedRevision) =>
+        SaveWithAssets(directory,p,expectedRevision,[]);
+
+    static void SaveWithAssets(string directory,Project p,string? expectedRevision,Dictionary<string,byte[]> assets)
     {
         p.Validate();
         Directory.CreateDirectory(directory);
@@ -346,8 +351,16 @@ public static class ProjectStore
         bool retainBackup = false;
         try
         {
+            foreach (var (file,bytes) in assets)
+                File.WriteAllBytes(Path.Combine(stage,file),bytes);
             foreach (var change in changes)
                 File.WriteAllText(Path.Combine(stage,change.Name),change.Text,Utf8);
+            foreach (string file in assets.Keys)
+            {
+                string target = Path.Combine(directory,file);
+                File.Move(Path.Combine(stage,file),target);
+                applied.Push((target,null));
+            }
             foreach (var (name, _, exists) in changes)
             {
                 string temp = Path.Combine(stage,name);

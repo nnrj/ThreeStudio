@@ -56,6 +56,11 @@ public class App {
             api("ui_hide_form", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));
         }
     }
+    static boolean enabled(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            return (int)api("ui_enabled", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(a.allocateFrom(id)) != 0;
+        }
+    }
     static boolean formVisible(String id) throws Throwable {
         try (var a = Arena.ofConfined()) {
             return (int)api("ui_form_visible", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(a.allocateFrom(id)) != 0;
@@ -71,6 +76,15 @@ public class App {
     }
     static void rect(String id, int x, int y, int width, int height, int rgb) throws Throwable {
         draw("ui_rect", id, x, y, width, height, rgb);
+    }
+    static void ellipse(String id, int x, int y, int width, int height, int rgb) throws Throwable {
+        draw("ui_ellipse", id, x, y, width, height, rgb);
+    }
+    static void drawText(String id, int x, int y, String text, int rgb) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            var type = FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT);
+            api("ui_draw_text", type).invokeExact(a.allocateFrom(id), x, y, a.allocateFrom(text), rgb);
+        }
     }
     private static void draw(String name, String id, int x, int y, int a, int b, int rgb) throws Throwable {
         try (var scope = Arena.ofConfined()) {

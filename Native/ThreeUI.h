@@ -13,6 +13,7 @@ const char *ui_get_text(const char *id);
 void ui_set_text(const char *id, const char *text);
 // TabControl uses a zero-based page. MenuBar and ToolBar return the last
 // command index, including separators in the count (-1 before first use).
+// Model3D uses 0 for wireframe, 1 for solid, 2 for solid with edges.
 int ui_value(const char *id);
 // A programmatic page change does not invoke its selection handler.
 void ui_set_value(const char *id, int value);
@@ -29,6 +30,8 @@ int ui_form_visible(const char *id);
 void ui_clear(const char *id);
 void ui_line(const char *id, int x, int y, int x2, int y2, int rgb);
 void ui_rect(const char *id, int x, int y, int width, int height, int rgb);
+void ui_ellipse(const char *id, int x, int y, int width, int height, int rgb);
+void ui_draw_text(const char *id, int x, int y, const char *text, int rgb);
 
 #ifdef __cplusplus
 }

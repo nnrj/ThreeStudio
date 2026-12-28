@@ -375,8 +375,8 @@ public static class Builder
                 int action = op switch
                 {
                     "setText" when w.Kind is "TextBox" or "TextArea" => 1,
-                    "click" when w.Kind is "Button" or "CheckBox" or "RadioButton" => 2,
-                    "setValue" when w.Kind is "Slider" or "ListBox" or "ComboBox" or "TabControl" => 3,
+                    "click" when w.Kind is "Button" or "CheckBox" or "RadioButton" or "Canvas" or "Model3D" => 2,
+                    "setValue" when w.Kind is "Slider" or "ListBox" or "ComboBox" or "TabControl" or "Model3D" => 3,
                     "click" when w.Kind is "MenuBar" or "ToolBar" => 5,
                     _ => throw new InvalidDataException($"Unsupported step {op} for {w.Kind}")
                 };
@@ -385,6 +385,7 @@ public static class Builder
                     5 => step["index"]?.GetValue<int>() ?? throw new InvalidDataException("Specify a command index."),
                     _ => 0
                 };
+                if (w.Kind == "Model3D" && arg is < 0 or > 2) throw new InvalidDataException("Model3D mode must be 0, 1 or 2.");
                 if (action == 5 || w.Kind == "TabControl")
                 {
                     var entries = w.Text.Split('|');

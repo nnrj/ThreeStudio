@@ -16,3 +16,5 @@ EXPORTS
   ui_clear
   ui_line
   ui_rect
+  ui_ellipse
+  ui_draw_text

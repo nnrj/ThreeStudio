@@ -143,7 +143,7 @@ def verify():
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")
         (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
         for folder in (project, target / "Examples" / "LineTidy", target / "Examples" / "ListMaker",
-                       target / "Examples" / "CaseTools", hello):
+                       target / "Examples" / "CaseTools", target / "Examples" / "ShapeLab", hello):
             assert run_cli("test", folder, "--steps", folder / "steps.json")["passed"], folder
         run_cli("add-module", hello, "--source", "ResultForm.rs", "--form", "ResultForm")
         run_cli("bind", hello, "--id", "back")
@@ -154,7 +154,7 @@ def verify():
         with zipfile.ZipFile(artifact["zip"]) as package:
             assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
             assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()
-        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, ListMaker, CaseTools, forms and module tutorial OK")
+        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, ListMaker, CaseTools, ShapeLab, forms and module tutorial OK")
 
 if __name__ == "__main__":
     verify()

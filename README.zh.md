@@ -1,4 +1,4 @@
-# ThreeStudio 0.7.0
+# ThreeStudio 0.8.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -79,12 +79,14 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 
 安装包使用 Inno Setup。自动检测 PATH 和常用目录，也可在设置里指定 ISCC.exe。发布项目时保留整个 bin 目录，使用 ZIP 或安装包可一次包含其中所有文件。安装包允许自选目录，不会内置或下载 .NET、Python 和 Java 运行时。
 
-工程包含 `project.three`（UTF-8 JSON，schema 1）、主源文件 `main.*` 和可选的 `modules` 列表。所有源文件放在工程目录中，使用同一种语言。编译时先放入主文件，再按列表顺序放入各模块，共用一份语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`）和作用域。C 和 C++ 跨文件调用函数时要注意提前声明。模板负责生成入口和事件分派函数。重命名控件时，请核对代码里引用的 ID。另存为会写出工程和所有已加入的源文件，外部模型请一起复制。
+工程包含 `project.three`（UTF-8 JSON，schema 1）、主源文件 `main.*` 和可选的 `modules` 列表。所有源文件放在工程目录中，使用同一种语言。编译时先放入主文件，再按列表顺序放入各模块，共用一份语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`）和作用域。C 和 C++ 跨文件调用函数时要注意提前声明。模板负责生成入口和事件分派函数。重命名控件时，请核对代码里引用的 ID。另存为会复制工程、所有已加入的源码和引用的模型，重名模型会自动改名。
 
 - 工程的 `name` 是可执行文件名，使用英文字母开头，可包含数字、下划线和短横线。每个窗体有独立的显示标题 `title`，可以包含中文。控件 ID 在整个工程内必须唯一。
 - 坐标为 96 DPI 下的逻辑像素。`anchorX`、`anchorY` 分别控制水平和垂直锚定，未指定时兼容旧工程的 `stretchX`、`stretchY`。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
 - 20 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布、三维模型、面板、分组框、选项卡、菜单栏、工具栏和状态栏。交互控件按类型触发点击、改变或选择事件。
-- `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
+- 画布 `Canvas` 提供 `ui_line`、`ui_rect`、`ui_ellipse`、`ui_draw_text` 和 `ui_clear`。坐标采用逻辑像素，颜色为 `0xRRGGBB`。参考 [ShapeLab 源码](./Examples/ShapeLab/main.rs)和[交互测试](./Examples/ShapeLab/steps.json)。
+- 添加 `Model3D` 后可导入 OBJ、glTF 2.0 或 GLB 文件，留空显示立方体。按 F4 预览，拖动旋转，滚轮缩放，右键复位。`value` 为 0、1、2 时分别显示线框、实体、实体和边线。程序会嵌入静态几何数据。命令行可用 `three import-model MyApp --id model --path chair.glb` 和 `three save-copy MyApp --destination CopyOfMyApp`。
+- [glTF 2.0](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc) 支持三角面、节点变换和基础色。请使用自包含 GLB 或提供同目录及其子目录内的本地 `.bin` 数据。外部 glTF 导入时会嵌入缓冲区。暂不解析贴图、蒙皮、动画或压缩扩展。单个文件最多 32 MiB，每个模型最多 20 万顶点和 20 万三角面。OBJ 多边形按扇形拆分，复杂凹面请先三角化。
 - C ABI 见源码中的 `Native/ThreeUI.h` 或发行包中的 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。
 
 ## 命令行和 AI 自动化
@@ -159,7 +161,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## 当前范围
 
-每个工程最多支持 32 个非模态窗体、1,024 个控件。旧版单文件工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
+每个工程最多支持 32 个非模态窗体、1,024 个控件。旧版单文件工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和三维动画尚未实现。发布包未做代码签名。
 
 ## 开源许可
 
