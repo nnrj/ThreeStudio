@@ -97,3 +97,25 @@ Model3D|3D model|三维模型|三維模型|3D モデル|Modèle 3D|3D-модел
 Greeting|Hello, ThreeStudio|你好，ThreeStudio|你好，ThreeStudio|こんにちは、ThreeStudio|Bonjour, ThreeStudio|Привет, ThreeStudio
 YourName|Your name|你的名字|你的名字|お名前|Votre nom|Ваше имя
 SayHello|Say hello|打个招呼|打聲招呼|挨拶する|Dire bonjour|Приветствие
+AddForm|Add form|添加窗体|新增表單|フォームを追加|Ajouter une fenêtre|Добавить форму
+DeleteForm|Remove form|删除窗体|刪除表單|フォームを削除|Supprimer la fenêtre|Удалить форму
+FormId|Form ID|窗体 ID|表單 ID|フォーム ID|ID de la fenêtre|ID формы
+RemoveFormPrompt|Remove {0}, its controls and button links? Event code will be kept.|删除窗体 {0}、其中的控件及指向它的按钮链接？事件代码将保留。|要刪除表單 {0}、其中的控制項及指向它的按鈕連結嗎？會保留事件程式碼。|{0} とそのコントロール、ボタンのリンクを削除しますか？イベントコードは残ります。|Supprimer {0}, ses composants et les liens des boutons ? Le code des événements sera conservé.|Удалить форму {0}, её элементы и связи кнопок? Код событий сохранится.
+TargetForm|After click|点击后|按一下後|クリック後|Après le clic|После нажатия
+NoAction|No window action|不切换窗体|不切換表單|操作なし|Aucune action|Без перехода
+HideThis|Hide this form|隐藏当前窗体|隱藏目前表單|このフォームを隠す|Masquer cette fenêtre|Скрыть эту форму
+FormHint|Select a button and set “After click” to open another form. F4 previews the current form.|选中按钮，在属性的“点击后”选择要打开的窗体。按 F4 预览当前窗体。|選取按鈕，在屬性的「按一下後」選擇要開啟的表單。按 F4 預覽目前表單。|ボタンの「クリック後」で開くフォームを選びます。F4 で現在のフォームをプレビューします。|Sélectionnez la fenêtre à ouvrir dans « Après le clic » du bouton. F4 affiche la fenêtre actuelle.|Укажите форму в свойстве кнопки «После нажатия». F4 открывает текущую форму для просмотра.
+FormsExample|Two forms · greeting and result|双窗体 · 问候与结果|雙表單 · 問候與結果|2 つのフォーム · 挨拶と結果|Deux fenêtres · accueil et résultat|Две формы · приветствие и результат
+Result|Result|结果|結果|結果|Résultat|Результат
+Back|Back|返回|返回|戻る|Retour|Назад
+Find|Find|查找|尋找|検索|Rechercher|Найти
+NoMatch|No match|未找到|找不到|該当なし|Aucun résultat|Не найдено
+LineColumn|Ln {0}, Col {1}|第 {0} 行，第 {1} 列|第 {0} 行，第 {1} 欄|{0} 行、{1} 列|Ligne {0}, col. {1}|Стр. {0}, стлб. {1}
+JumpEvent|Go to event…|跳转到事件…|跳至事件…|イベントへ移動…|Accéder à un événement…|Перейти к событию…
+MissingHandler|Handler not found|找不到事件处理函数|找不到事件處理函式|イベント処理が見つかりません|Gestionnaire introuvable|Обработчик не найден
+Watch|Event inspector|事件监视|事件監看|イベントの状態|État des événements|Состояние события
+BeforeEvent|Before|执行前|執行前|実行前|Avant|До
+AfterEvent|After|执行后|執行後|実行後|Après|После
+Visible|Visible|显示|顯示|表示中|Visible|Открыта
+Hidden|Hidden|隐藏|隱藏|非表示|Masquée|Скрыта
+Disabled|Disabled|禁用|停用|無効|Désactivé|Отключён

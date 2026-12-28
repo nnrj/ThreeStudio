@@ -27,7 +27,7 @@ public static class NativeForm
     [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool EndUpdateResource(IntPtr handle, bool discard);
 
-    public static void Embed(string file, Project p, string directory)
+    public static void Embed(string file, Project p, string directory, string startupForm = Project.Main)
     {
         using var memory = new MemoryStream();
         using var writer = new BinaryWriter(memory);
@@ -37,16 +37,26 @@ public static class NativeForm
             writer.Write(bytes.Length);
             writer.Write(bytes);
         }
-        writer.Write(p.Schema);
-        WriteString(p.Title);
-        writer.Write(p.Width);
-        writer.Write(p.Height);
-        writer.Write(p.Controls.Count);
-        foreach (var c in p.Controls)
+        // Private runtime format. The editable project schema is independent of it.
+        writer.Write(2);
+        var layouts = p.Layouts().ToList();
+        writer.Write(layouts.Count);
+        writer.Write(layouts.IndexOf(p.Form(startupForm)));
+        foreach (var layout in layouts)
+        {
+            WriteString(layout.Id);
+            WriteString(layout.Title);
+            writer.Write(layout.Width);
+            writer.Write(layout.Height);
+            writer.Write(layout.Controls.Count);
+            foreach (var control in layout.Controls) WriteControl(control);
+        }
+        void WriteControl(Widget c)
         {
             WriteString(c.Kind);
             WriteString(c.Id);
             WriteString(c.Handler);
+            WriteString(c.TargetForm ?? "");
             WriteString(c.Text.ReplaceLineEndings("\r\n"));
             writer.Write(c.X);
             writer.Write(c.Y);

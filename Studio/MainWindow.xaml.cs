@@ -18,7 +18,11 @@ public partial class MainWindow : Window
     readonly StudioSettings settings;
     Project project = Project.Create("HelloApp", "cpp", true);
     string? directory, diskRevision, selected, outDir;
-    readonly List<Project> undo = [], redo = [];
+    record EditState(Project Project, string FormId, string? Selection);
+    readonly List<EditState> undo = [], redo = [];
+    string formId = Project.Main;
+    IFormLayout ActiveForm => project.Form(formId);
+    EditState Current => new(project, formId, selected);
     readonly List<Button> tabs = [];
     Button undoButton = null!, redoButton = null!, stopButton = null!, folderButton = null!;
     Button nextButton = null!, continueButton = null!, pauseButton = null!;
@@ -39,6 +43,8 @@ public partial class MainWindow : Window
         LocalizeSample(project);
         diskRevision = Wire.Revision(project);
         Description.TextChanged += (_, _) => { if (!drawing) UpdateStatus(); };
+        Source.SelectionChanged += (_,_) => UpdateCaret();
+        Description.SelectionChanged += (_,_) => UpdateCaret();
         SetUpActions();
         Render();
         Write(T("Tip"));
@@ -50,6 +56,11 @@ public partial class MainWindow : Window
         p.Find("title").Text = T("Greeting");
         p.Find("prompt").Text = T("YourName");
         p.Find("go").Text = T("SayHello");
+        if (p.Forms != null)
+        {
+            p.Form("ResultForm").Title = T("Result");
+            p.Find("back").Text = T("Back");
+        }
     }
 
     Brush ColorOf(string key) => (Brush)FindResource(key);
@@ -121,6 +132,8 @@ public partial class MainWindow : Window
         AddTab("\uE8A5", "JSON", 2);
         AddTab("\uE8BD", "Assistant", 3);
         ActionButton(InspectorTools, "\uE74D", "Delete", "Del", DeleteSelected);
+        AddFormButton.ToolTip = T("AddForm") + "  ·  Ctrl+Shift+N";
+        System.Windows.Automation.AutomationProperties.SetName(AddFormButton, T("AddForm"));
         MakeToolbox();
         StyleTabs();
     }
@@ -140,8 +153,11 @@ public partial class MainWindow : Window
 
     void StyleTabs()
     {
+        FindBar.Visibility = Visibility.Collapsed;
+        CaretPosition.Visibility = tab is 1 or 2 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateCaret();
         UIElement[] panes = [Designer, CodePane, JsonPane, AiPane];
-        Inspector.IsEnabled = InspectorTools.IsEnabled = tab is 0 or 1;
+        Inspector.IsEnabled = InspectorTools.IsEnabled = tab == 0;
         for (int i = 0; i < tabs.Count; i++)
         {
             tabs[i].Background = i == tab ? ColorOf("Wash") : Brushes.Transparent;
@@ -165,7 +181,17 @@ public partial class MainWindow : Window
         nextButton.IsEnabled = continueButton.IsEnabled = paused != null;
         pauseButton.IsEnabled = running != null && paused == null && debugging;
         stopButton.IsEnabled = running != null || launched != null;
-        foreach (Button b in InspectorTools.Children) b.IsEnabled = selected != null;
+        if (paused == null && WatchPane.Visibility == Visibility.Visible)
+        {
+            WatchPane.Visibility = Visibility.Collapsed;
+            PropertiesPane.Visibility = Visibility.Visible;
+            Watches.Children.Clear();
+        }
+        foreach (Button b in InspectorTools.Children)
+        {
+            b.IsEnabled = selected != null || formId != Project.Main;
+            b.ToolTip = T(selected == null && formId != Project.Main ? "DeleteForm" : "Delete") + "  ·  Del";
+        }
     }
 
     bool Dirty => codeDirty || PropsChanged || (tab == 2 && Description.Text != baseJson) || Wire.Revision(project) != diskRevision;
@@ -191,11 +217,14 @@ public partial class MainWindow : Window
         drawing = true;
         try
         {
-            if (!project.Controls.Any(c => c.Id == selected)) selected = null;
+            if (!project.Layouts().Any(f => f.Id == formId)) formId = Project.Main;
+            if (!ActiveForm.Controls.Any(c => c.Id == selected)) selected = null;
+            DrawFormTabs();
             DrawForm();
             MakeTree();
             if (!keepProps) ShowProperties();
             if (!codeDirty && Source.Text != project.Code) Source.Text = project.Code;
+            SetUpEditor();
             if (tab != 2 || Description.Text == baseJson)
             {
                 baseJson = Wire.Describe(project);
@@ -206,15 +235,16 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    void Commit(Project candidate, bool keepProps = false)
+    void Commit(Project candidate, bool keepProps = false, TreeTarget? switchTo = null)
     {
         candidate.Validate();
         if (Wire.Revision(candidate) != Wire.Revision(project))
         {
-            undo.Add(project);
+            undo.Add(Current);
             if (undo.Count > 100) undo.RemoveAt(0);
             redo.Clear();
             project = candidate;
+            if (switchTo != null) (formId, selected) = switchTo;
         }
         Render(keepProps);
     }
@@ -264,19 +294,21 @@ public partial class MainWindow : Window
         Flush();
         var source = forward ? redo : undo;
         if (source.Count == 0) return;
-        (forward ? undo : redo).Add(project);
-        project = source[^1];
+        (forward ? undo : redo).Add(Current);
+        (project,formId,selected) = source[^1];
         source.RemoveAt(source.Count - 1);
         Render();
     }
     void Reset(Project value, string? path)
     {
         project = value;
+        formId = Project.Main;
         diskRevision = Wire.Revision(value);
         directory = path;
         selected = outDir = null;
         undo.Clear();
         redo.Clear();
+        Log.Clear();
         Prompt.Clear();
         Proposal.Clear();
         ApplyProposal.IsEnabled = false;
@@ -377,7 +409,7 @@ public partial class MainWindow : Window
             try
             {
                 UpdateStatus("Preview");
-                await Builder.Preview(snapshot,dir,cts.Token);
+                await Builder.Preview(snapshot,dir,cts.Token,formId);
                 UpdateStatus("Ready");
             }
             catch (OperationCanceledException) { UpdateStatus("Stop"); }
@@ -400,7 +432,8 @@ public partial class MainWindow : Window
             {
                 Write(T("Debug") + " · F10 / F5");
                 UpdateStatus("Debug");
-                await Builder.Debug(result.Exe, OnEvent, cts.Token);
+                var before = new Stack<JsonObject?>();
+                await Builder.Debug(result.Exe, json => OnEvent(snapshot,json,before), cts.Token);
             }
             else if (task == "run")
             {
@@ -423,10 +456,16 @@ public partial class MainWindow : Window
             UpdateStatus();
         }
     }
-    Task OnEvent(string json)
+    Task OnEvent(Project snapshot, string json, Stack<JsonObject?> before)
     {
         Write(json);
+        var state = Operations.Obj(JsonNode.Parse(json));
+        bool entering = Operations.String(state,"phase") == "before";
+        JsonObject? previous = null;
+        if (entering) before.Push(breakNext ? state : null);
+        else before.TryPop(out previous);
         if (!breakNext) return Task.CompletedTask;
+        ShowWatch(snapshot,state,previous,entering);
         paused = new(TaskCreationOptions.RunContinuationsAsynchronously);
         UpdateStatus("Paused");
         return paused.Task;
@@ -468,8 +507,13 @@ public partial class MainWindow : Window
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         bool editing = Keyboard.FocusedElement is TextBox;
+        bool inEditor = tab is 1 or 2;
         Action? action = e.Key switch
         {
+            Key.F when ctrl && inEditor => OpenFind,
+            Key.Escape when inEditor && FindBar.IsVisible => HideFind,
+            Key.F3 when inEditor => () => { if (!FindBar.IsVisible) OpenFind(); FindText(shift); },
+            Key.N when ctrl && shift => AddForm,
             Key.N when ctrl => NewProject, Key.O when ctrl => ChooseProject, Key.S when ctrl => () => Save(shift),
             Key.Z when ctrl && !editing => () => History(false), Key.Y when ctrl && !editing => () => History(true),
             Key.F4 => () => Start("preview"),

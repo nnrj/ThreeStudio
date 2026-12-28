@@ -1,7 +1,10 @@
+#ifndef StudioVersion
+  #define StudioVersion "0.2.0"
+#endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}
 AppName=ThreeStudio
-AppVersion=0.1.0
+AppVersion={#StudioVersion}
 DefaultDirName={userpf}\ThreeStudio
 DefaultGroupName=ThreeStudio
 DisableDirPage=no
@@ -13,7 +16,7 @@ SetupIconFile=..\build\studio.ico
 UninstallDisplayIcon={app}\ThreeStudio.exe
 WizardStyle=modern
 OutputDir=..\dist
-OutputBaseFilename=ThreeStudio-0.1.0-x64-Setup
+OutputBaseFilename=ThreeStudio-{#StudioVersion}-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 
@@ -38,6 +41,9 @@ Source: "..\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdi
 Source: "..\Examples\TextMeter\project.three"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\TextMeter\main.rs"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\TextMeter\steps.json"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
+Source: "..\Examples\LineTidy\project.three"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
+Source: "..\Examples\LineTidy\main.rs"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
+Source: "..\Examples\LineTidy\steps.json"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\ThreeStudio"; Filename: "{app}\ThreeStudio.exe"

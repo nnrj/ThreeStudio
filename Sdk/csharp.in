@@ -14,6 +14,9 @@ internal static class App
     [DllImport(Lib,EntryPoint="ui_enable")] static extern void Enable([MarshalAs(UnmanagedType.LPUTF8Str)] string id, bool enabled);
     [DllImport(Lib,EntryPoint="ui_focus")] static extern void Focus([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
     [DllImport(Lib,EntryPoint="ui_close")] static extern void Close();
+    [DllImport(Lib,EntryPoint="ui_show_form")] static extern void ShowForm([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+    [DllImport(Lib,EntryPoint="ui_hide_form")] static extern void HideForm([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
+    [DllImport(Lib,EntryPoint="ui_form_visible")] static extern bool FormVisible([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
     [DllImport(Lib,EntryPoint="ui_clear")] static extern void Clear([MarshalAs(UnmanagedType.LPUTF8Str)] string id);
     [DllImport(Lib,EntryPoint="ui_line")] static extern void Line([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, int x2, int y2, int rgb);
     [DllImport(Lib,EntryPoint="ui_rect")] static extern void Rect([MarshalAs(UnmanagedType.LPUTF8Str)] string id, int x, int y, int width, int height, int rgb);

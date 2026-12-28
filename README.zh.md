@@ -1,4 +1,4 @@
-# ThreeStudio 0.1.0
+# ThreeStudio 0.2.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -6,7 +6,7 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 
 **[使用手册](./docs/README.md)**　[English](./docs/en/README.md) · [简体中文](./docs/zh-Hans/README.md) · [繁體中文](./docs/zh-Hant/README.md) · [日本語](./docs/ja/README.md) · [Français](./docs/fr/README.md) · [Русский](./docs/ru/README.md)
 
-[动手制作第一个工具](./docs/zh-Hans/README.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
+[动手制作第一个工具](./docs/zh-Hans/README.md) · [多窗体指南](./docs/zh-Hans/forms.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
 
 ## 立即体验
 
@@ -19,6 +19,8 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | 操作 | 快捷键 |
 | --- | --- |
 | 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
+| 添加窗体 | Ctrl+Shift+N |
+| 在代码或 JSON 中查找 / 下一处 / 上一处 | Ctrl+F / F3 / Shift+F3 |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S |
 | 原生预览 / 编译运行 / 编译 | F4 / F5 / F6 |
 | 发布安装包和 ZIP | F7，单独生成 ZIP 可用发布菜单 |
@@ -26,6 +28,12 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
 
 **Rust 示例**　将整个 `Examples/TextMeter` 文件夹复制到自己的开发目录，用 Ctrl+O 打开其中的 [project.three](./Examples/TextMeter/project.three)，按 F5。它会在输入时实时统计 Unicode 标量值、非空白字符数、行数和 UTF-8 字节数。换行统一为 LF，组合字符可能计为多个标量。可查看[事件代码](./Examples/TextMeter/main.rs)和[自动测试步骤](./Examples/TextMeter/steps.json)。
+
+## 试做一个双窗体工具
+
+按 **Ctrl+N** 选择 **双窗体 · 问候与结果**。选中 `MainForm` 的 `go` 按钮，查看属性中的 **点击后**。运行时，事件代码会先更新问候语，再打开 `ResultForm`。按 **F4** 可以从当前窗体预览跳转，不执行事件代码。按 **F5** 从主窗体运行整个应用。在代码编辑器顶部的列表里可以跨窗体跳转到事件函数。按 **F9** 调试，用 **F10** 对照事件前后的窗体状态和控件值。
+
+想试试实际工具，可以把 `Examples/LineTidy` 整个目录复制到可写位置，打开其中的 [project.three](./Examples/LineTidy/project.three)。运行后在“整理选项”窗口勾选排序或去重，主窗口就会更新结果。可查看 [Rust 源码](./Examples/LineTidy/main.rs)、[测试步骤](./Examples/LineTidy/steps.json)和[多窗体指南](./docs/zh-Hans/forms.md)。
 
 ## 工程与编译环境
 
@@ -44,7 +52,7 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 
 每个工程由 `project.three`（UTF-8 JSON，schema 1）和一份 `main.*` 事件代码组成。编译时将事件嵌入语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`），自动生成入口和分派函数。请避免在事件代码里重复定义入口点。界面和代码分别保存，重命名控件时需要同步检查源代码中的控件 ID。另存为只写出工程及源文件，外部模型请一起复制。
 
-- 窗体的 name 是可执行文件名，使用字母开头的英文标识，可包含数字、下划线和短横线。title 是显示标题，可以包含中文。控件 id 必须唯一。
+- 工程的 `name` 是可执行文件名，使用英文字母开头，可包含数字、下划线和短横线。每个窗体有独立的显示标题 `title`，可以包含中文。控件 ID 在整个工程内必须唯一。
 - 坐标为 96 DPI 下的逻辑像素。stretchX 和 stretchY 使控件随窗体变化调整尺寸。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
 - 14 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布和三维模型。控件按类型触发默认的点击、改变或选择事件。
 - `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
@@ -120,7 +128,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## 当前范围
 
-这是首个可用版本。每个工程一个窗体和一个事件源文件。编辑器提供基础文本编辑，调试粒度是控件事件。多窗体、源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
+每个工程最多支持 32 个非模态窗体、1,024 个控件，全部窗体共享一份事件源文件。旧版单窗体工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
 
 ## 开源许可
 

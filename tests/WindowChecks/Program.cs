@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -19,6 +20,7 @@ internal static class Program
 
     static void Render(MainWindow window, string path)
     {
+        window.Dispatcher.Invoke(() => {}, DispatcherPriority.ApplicationIdle);
         window.UpdateLayout();
         var surface = (FrameworkElement)window.Content;
         var bitmap = new RenderTargetBitmap((int)surface.ActualWidth, (int)surface.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -31,6 +33,62 @@ internal static class Program
 
     static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+    [DllImport("user32",CharSet = CharSet.Unicode)]
+    static extern IntPtr FindWindow(string cls, string name);
+    [DllImport("user32",EntryPoint = "PostMessageW")]
+    static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
+    [DllImport("user32")]
+    static extern bool IsWindowVisible(IntPtr hwnd);
+
+    static void CheckDebug(MainWindow window, string root)
+    {
+        var dir = Path.Combine(root,Guid.NewGuid().ToString("N"));
+        var demo = Project.Create("Greeting","rust",true,true);
+        demo.Title = "Test " + Guid.NewGuid().ToString("N");
+        demo.Form("ResultForm").Title = demo.Title + " Result";
+        ProjectStore.Save(dir,demo,null);
+        window.OpenProject(dir);
+        T Find<T>(string id) => (T)window.FindName(id);
+        var actions = Find<WrapPanel>("Toolbar").Children.OfType<Button>().ToArray();
+        var output = Find<StackPanel>("OutputActions").Children.OfType<Button>().ToArray();
+        void Until(Func<bool> condition,string label)
+        {
+            var end = DateTime.UtcNow.AddSeconds(45);
+            while (!condition())
+            {
+                window.Dispatcher.Invoke(() => {},DispatcherPriority.ApplicationIdle);
+                if (DateTime.UtcNow > end || !actions[11].IsEnabled && !condition())
+                    throw new Exception(label + "\n" + Find<TextBox>("Log").Text);
+                Thread.Sleep(20);
+            }
+        }
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+        Click(actions[8]);
+        try
+        {
+            var main = IntPtr.Zero;
+            Until(() => IsWindowVisible(main = FindWindow("ThreeUI.Form",demo.Title)), "launch debug app");
+            Check(PostMessage(main,0x0111,104,0), "send WM_COMMAND");
+            Until(() => output[0].IsEnabled, "first pause");
+            Check(Find<DockPanel>("WatchPane").IsVisible && Find<TextBox>("Source").SelectedText == "on_go",
+                "watch and event source");
+            Click(output[0]);
+            Until(() => output[0].IsEnabled && Find<TextBlock>("WatchEvent").Text.Contains(L.T("AfterEvent")), "second pause");
+            Check(Find<StackPanel>("Watches").Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>())
+                .Any(t => t.Text.Contains("→ Hello, World")), "watch includes changed value");
+            Render(window,Path.Combine(root,"watch.png"));
+            Click(output[1]);
+            Until(() => IsWindowVisible(FindWindow("ThreeUI.Form",demo.Title + " Result")), "show result window");
+            Check(PostMessage(main,0x0010,0,0), "close main window");
+            Until(() => !actions[11].IsEnabled,"debug process exit");
+            Check(!Find<DockPanel>("WatchPane").IsVisible,"restore properties");
+        }
+        finally
+        {
+            if (actions[11].IsEnabled) Click(actions[11]);
+        }
+    }
+
     sealed class FakeModel : HttpMessageHandler
     {
         public bool Invalid;
@@ -42,7 +100,7 @@ internal static class Program
                 messages[0].GetProperty("content").GetString()!.Contains("fn on_go") &&
                 messages[1].GetProperty("content").GetString() == "Update caption", "AI request");
             string content = Invalid ? """[{"op":"build.run","args":{}}]"""
-                : """[{"op":"form.set","args":{"title":"Reviewed"}}]""";
+                : """[{"op":"form.set","args":{"title":"Reviewed"}},{"op":"form.add","args":{"id":"Prefs"}},{"op":"component.set","args":{"id":"go","properties":{"targetForm":"Prefs"}}}]""";
             return new HttpResponseMessage
             {
                 Content = JsonContent.Create(new { choices = new[] { new { message = new { content } } } })
@@ -56,7 +114,9 @@ internal static class Program
         var settings = new StudioSettings { Model = "mock", Endpoint = "https://example.invalid/mock" };
         var project = Project.Create("Original","rust",true);
         var edits = await Assistant.Propose(settings,project,"Update caption",CancellationToken.None,http);
-        Check(project.Title == "Original" && Operations.Apply(project,edits).Title == "Reviewed", "proposal preview");
+        var changed = Operations.Apply(project,edits);
+        Check(project.Title == "Original" && project.Forms == null && changed.Title == "Reviewed" &&
+            changed.Form("Prefs").Title == "Prefs" && changed.Find("go").TargetForm == "Prefs", "proposal preview");
         model.Invalid = true;
         try
         {
@@ -126,6 +186,81 @@ internal static class Program
             source.AppendText("\n// saved");
             Click(actions[2]);
             Check(ProjectStore.Load(dir).Code.EndsWith("// saved"),"save external event file");
+            Click(Find<Button>("AddFormButton"));
+            var formTabs = Find<StackPanel>("FormTabs");
+            Check(art.Children.Count == 0 && formTabs.Children.Count == 2, "add form");
+            IEnumerable<TextBox> Properties() => inspector.Children.OfType<StackPanel>().SelectMany(s => s.Children.OfType<TextBox>());
+            Properties().First().Text = "Options";
+            Properties().ElementAt(1).Text = "Preferences";
+            Click(inspector.Children.OfType<Button>().First());
+            Check(caption.Text == "Preferences", "rename secondary form");
+            Click(tools[1]);
+            string originalId = Properties().First().Text;
+            Properties().First().Text = "accept";
+            var target = inspector.Children.OfType<ComboBox>().Single();
+            target.SelectedIndex = 1;
+            Click(inspector.Children.OfType<Button>().First());
+            Click(actions[4]);
+            Check(Properties().First().Text == originalId, "undo keeps renamed control selected");
+            Click(actions[5]);
+            Check(Properties().First().Text == "accept", "redo keeps renamed control selected");
+            Click(Find<StackPanel>("InspectorTools").Children.OfType<Button>().First());
+            Check(art.Children.Count == 0, "remove secondary control");
+            Click(actions[4]);
+            Check(art.Children.Count == 1 && Properties().First().Text == "accept", "undo restores control selection");
+            Click(inspector.Children.OfType<Button>().Last());
+            Check(source.SelectedText == "on_accept", "secondary event source");
+            var events = Find<ComboBox>("EventList");
+            Check(events.Items.Count == 3, "both form handlers");
+            events.SelectedIndex = 1;
+            window.Dispatcher.Invoke(() => {}, DispatcherPriority.ApplicationIdle);
+            Check(source.SelectedText == "on_go", "switch event owner");
+            Click(Find<Button>("FindCode"));
+            var query = Find<TextBox>("Query");
+            query.Text = "ON_ACCEPT";
+            Click(Find<Button>("FindNext"));
+            Check(source.SelectedText == "on_accept","find and wrap");
+            query.Text = "no-such-handler";
+            Check(Find<TextBlock>("FindResult").Text == L.T("NoMatch"),"missing search term");
+            query.Text = "fn ";
+            Click(Find<Button>("FindPrev"));
+            Check(source.SelectedText == "fn ", "reverse search");
+            if (lang == "zh-Hans") Render(window,Path.Combine(root,"events.png"));
+            Click(tabs[0]);
+            Check(art.Children.Count == 6, "active main form");
+            target = inspector.Children.OfType<ComboBox>().Single();
+            target.SelectedIndex = 1;
+            Click(inspector.Children.OfType<Button>().First());
+            Click(actions[2]);
+            var reloaded = ProjectStore.Load(dir);
+            Check(reloaded.Find("go").TargetForm == "Options" && reloaded.Find("accept").TargetForm == Project.Hide,
+                "round trip of click navigation");
+            Click((Button)formTabs.Children[1]);
+            Check(art.Children.Count == 1 && caption.Text == "Preferences", "form tab");
+            Properties().First().Text = "Config";
+            Click(inspector.Children.OfType<Button>().First());
+            Check(Wire.Parse(json.Text).Find("go").TargetForm == "Config","retarget links");
+            Click(actions[4]);
+            Check(Wire.Parse(json.Text).Find("go").TargetForm == "Options" && art.Children.Count == 1,"undo rename");
+            Click(Find<Button>("AddFormButton"));
+            Click(Find<StackPanel>("InspectorTools").Children.OfType<Button>().First());
+            Check(formTabs.Children.Count == 2, "remove empty form");
+            Click(actions[4]);
+            Check(formTabs.Children.Count == 3 && art.Children.Count == 0, "undo form removal");
+            Click(actions[5]);
+            Check(formTabs.Children.Count == 2, "redo removal");
+            Click(actions[2]);
+            window.OpenProject(dir);
+            Check(formTabs.Children.Count == 2 && art.Children.Count == 6,"load saved multi form");
+            if (lang is "ru" or "zh-Hans") Render(window,Path.Combine(root,"forms-" + lang + ".png"));
+            if (lang == "zh-Hans")
+            {
+                CheckDebug(window,root);
+                window.OpenProject(Path.Combine(root,"..","..","Examples","LineTidy"));
+                Render(window,Path.Combine(root,"line-tidy.png"));
+                Click((Button)formTabs.Children[1]);
+                Render(window,Path.Combine(root,"options.png"));
+            }
             window.Close();
             Console.WriteLine(lang + " OK");
         }

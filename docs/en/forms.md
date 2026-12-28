@@ -1,0 +1,57 @@
+[English](./forms.md) | [简体中文](../zh-Hans/forms.md) | [繁體中文](../zh-Hant/forms.md) | [日本語](../ja/forms.md) | [Français](../fr/forms.md) | [Русский](../ru/forms.md)
+
+# ThreeStudio · Build a tool with two windows
+
+## Try the greeting template
+
+1. Press **Ctrl+N**, choose **Rust** and **Two forms · greeting and result**, then save in a new folder. The tabs above the designer switch between `MainForm` and `ResultForm`.
+2. Select `MainForm` and press **F4**. Click **Say hello**. The result window opens with a placeholder because preview follows button links and skips event code. Close the preview window.
+3. Press **F5** with the [Rust toolchain](./publishing.md) installed. Enter `Ada` and click **Say hello**. The `on_go` handler writes `Hello, Ada` to `output` before the result window appears. **Back** hides it. Closing the main window exits the app.
+4. Press **F9**, click the button in the running app and press **F10**. The event inspector shows the new value and the visibility of each form. **F5** continues. **Shift+F5** stops debugging.
+
+## Connect another window
+
+Press **Ctrl+Shift+N** to add a form, set its ID to `Options` and apply the change. Add a button to `MainForm` and set **After click** to `Options`. Add a button to `Options` and select **Hide this form** (`@hide`). The title-bar close button also hides a secondary form. Its controls keep their values until the app exits.
+
+Forms share one event file. Control IDs are unique across the project, so a handler can read a control on a hidden form by ID. For an example, see [LineTidy](../../Examples/LineTidy/project.three), its [Rust code](../../Examples/LineTidy/main.rs) and [tests](../../Examples/LineTidy/steps.json). Each function below takes a form ID.
+
+| Language | Show | Hide | Check visibility |
+| --- | --- | --- | --- |
+| C / C++ / MASM x64 | `ui_show_form` | `ui_hide_form` | `ui_form_visible` |
+| Rust / Python | `show_form` | `hide_form` | `form_visible` |
+| C# / VB.NET | `ShowForm` | `HideForm` | `FormVisible` |
+| Java | `showForm` | `hideForm` | `formVisible` |
+
+Use `form.add`, `form.set` and `form.remove` with the [JSON interface](./automation.md). Set `form` on `component.add` to select the destination and `targetForm` on a button to link it. Renaming a form updates button links. Removing it clears the links and removes its controls. Check references in your code after either change. The IDE leaves the source intact.
+
+## Run an automated test
+
+From the directory containing `three.exe`, create a new project in PowerShell. Choose an unused folder.
+
+```powershell
+.\three.exe new "$HOME\HelloForms" --name HelloForms --lang rust --template forms
+```
+
+Save this array as `$HOME\HelloForms\steps.json` in UTF-8. The last two steps verify that **Back** hides the window.
+
+```json
+[
+  {"op":"expectForm","id":"ResultForm","visible":false},
+  {"op":"setText","id":"name","text":"Ada"},
+  {"op":"click","id":"go"},
+  {"op":"expectForm","id":"ResultForm","visible":true},
+  {"op":"expect","id":"output","properties":{"text":"Hello, Ada"}},
+  {"op":"click","id":"back"},
+  {"op":"expectForm","id":"ResultForm","visible":false}
+]
+```
+
+Run the test and look for `result.passed` set to `true`.
+
+```powershell
+.\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
+```
+
+---
+
+[All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · **Multiple forms**

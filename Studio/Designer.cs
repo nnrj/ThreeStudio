@@ -55,72 +55,137 @@ public partial class MainWindow
     {
         ChangeTab(0);
         var c = Project.MakeWidget(kind, project.NextId(kind), 16, 16);
-        c.Width = Math.Min(c.Width, project.Width);
-        c.Height = Math.Min(c.Height, project.Height);
+        c.Width = Math.Min(c.Width, ActiveForm.Width);
+        c.Height = Math.Min(c.Height, ActiveForm.Height);
         if (c.Text == c.Id) c.Text = T(kind);
         if (at is Point pt)
         {
-            c.X = Math.Clamp(GridPoint(pt.X),0,project.Width-c.Width);
-            c.Y = Math.Clamp(GridPoint(pt.Y),0,project.Height-c.Height);
+            c.X = Math.Clamp(GridPoint(pt.X),0,ActiveForm.Width-c.Width);
+            c.Y = Math.Clamp(GridPoint(pt.Y),0,ActiveForm.Height-c.Height);
         }
         else
         {
             c.X = c.Y = 0;
-            for (int y = 16; y+c.Height <= project.Height; y += 8)
+            for (int y = 16; y+c.Height <= ActiveForm.Height; y += 8)
             {
                 bool found = false;
-                for (int x = 16; x+c.Width <= project.Width; x += 8)
+                for (int x = 16; x+c.Width <= ActiveForm.Width; x += 8)
                 {
                     var area = new Rect(x-3,y-3,c.Width+6,c.Height+6);
-                    if (project.Controls.Any(w => area.IntersectsWith(new Rect(w.X,w.Y,w.Width,w.Height)))) continue;
+                    if (ActiveForm.Controls.Any(w => area.IntersectsWith(new Rect(w.X,w.Y,w.Width,w.Height)))) continue;
                     c.X = x; c.Y = y; found = true; break;
                 }
                 if (found) break;
             }
         }
-        selected = c.Id;
-        Edit("component.add", c);
+        var command = Operations.Command("component.add",c);
+        command["args"]!["form"] = formId;
+        var next = Operations.Apply(project, [command]);
+        Commit(next, switchTo: new(formId,c.Id));
         Artboard.Focus();
     }
 
+    void AddFormClick(object sender, RoutedEventArgs e) => Guard(AddForm);
+    void AddForm()
+    {
+        ChangeTab(0);
+        string id = project.NextFormId();
+        Commit(Operations.Apply(project, [Operations.Command("form.add", new { id })]), switchTo: new(id));
+        PropertyScroll.ScrollToTop();
+        Artboard.Focus();
+        Write(T("FormHint"));
+    }
+
+    void ActivateForm(string id, string? control = null)
+    {
+        Flush();
+        if (tab != 0)
+        {
+            tab = 0;
+            StyleTabs();
+        }
+        formId = id;
+        selected = control;
+        Render();
+        PropertyScroll.ScrollToTop();
+        Artboard.Focus();
+    }
+
+    void DrawFormTabs()
+    {
+        FormTabs.Children.Clear();
+        FormsBar.Visibility = project.Forms is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (FormsBar.Visibility != Visibility.Visible) return;
+        foreach (var layout in project.Layouts())
+        {
+            bool current = layout.Id == formId;
+            var b = new Button
+            {
+                Tag = layout.Id, ToolTip = layout.Title, Padding = new Thickness(9,4,9,4),
+                Margin = new Thickness(0,0,5,0), Content = Caption(layout == project ? "\uE80F" : "\uE8A1",layout.Id),
+                FontSize = 12, FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
+                Background = current ? Brushes.White : Brushes.Transparent,
+                BorderBrush = current ? ColorOf("Line") : Brushes.Transparent,
+                Foreground = ColorOf(current ? "Accent" : "Muted")
+            };
+            System.Windows.Automation.AutomationProperties.SetName(b,layout.Id);
+            b.Click += (_,_) => Guard(() => ActivateForm(layout.Id));
+            if (current) b.Loaded += (_,_) => b.BringIntoView();
+            FormTabs.Children.Add(b);
+        }
+    }
+
+    void RemoveForm()
+    {
+        if (formId == Project.Main) return;
+        if ((ActiveForm.Controls.Count != 0 || project.AllControls().Any(w => w.TargetForm == formId)) &&
+            MessageBox.Show(this, string.Format(T("RemoveFormPrompt"),formId), T("DeleteForm"),
+                            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        Commit(Operations.Apply(project, [Operations.Command("form.remove", new { id = formId })]), switchTo: new(Project.Main));
+    }
+
+    sealed record TreeTarget(string FormId, string? ControlId = null);
     void MakeTree()
     {
         Explorer.Items.Clear();
-        TreeViewItem Node(string icon, string name, string? tag)
-        {
-            var n = new TreeViewItem { Header = Caption(icon,name,ColorOf("Muted")), Tag = tag, Padding = new Thickness(4,3,6,3) };
-            return n;
-        }
-        var root = Node("\uE8B7",project.Name,":root");
+        TreeViewItem Node(string icon, string name, object tag) =>
+            new() { Header = Caption(icon,name,ColorOf("Muted")), Tag = tag, Padding = new Thickness(4,3,6,3) };
+        var root = Node("\uE8B7",project.Name,"root");
         root.IsExpanded = true;
-        var form = Node("\uE8A1","MainForm",null);
-        form.IsExpanded = selected != null;
-        root.Items.Add(form);
-        root.Items.Add(Node("\uE943",project.SourceFile,":code"));
-        root.Items.Add(Node("\uE8A5",ProjectStore.FileName,":json"));
         Explorer.Items.Add(root);
-        foreach (var c in project.Controls)
+        foreach (var layout in project.Layouts())
         {
-            var child = Node(Glyph(c.Kind), c.Id, c.Id);
-            form.Items.Add(child);
-            if (c.Id == selected) child.IsSelected = true;
+            var form = Node(layout == project ? "\uE80F" : "\uE8A1",layout.Id,new TreeTarget(layout.Id,null));
+            form.ToolTip = layout.Title;
+            form.IsExpanded = formId == layout.Id && selected != null;
+            root.Items.Add(form);
+            foreach (var c in layout.Controls)
+            {
+                var child = Node(Glyph(c.Kind), c.Id, new TreeTarget(layout.Id, c.Id));
+                form.Items.Add(child);
+                if (c.Id == selected && tab == 0) child.IsSelected = true;
+            }
+            if (layout.Id == formId && selected == null && tab == 0) form.IsSelected = true;
         }
-        if (selected == null) form.IsSelected = true;
+        var code = Node("\uE943",project.SourceFile,"code");
+        var json = Node("\uE8A5",ProjectStore.FileName,"json");
+        root.Items.Add(code);
+        root.Items.Add(json);
+        if (tab == 1) code.IsSelected = true;
+        if (tab == 2) json.IsSelected = true;
     }
 
     void SelectNode(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (drawing || e.NewValue is not TreeViewItem node) return;
-        var id = (string?)node.Tag;
-        if (id == ":root") return;
         Guard(() =>
         {
-            if (id == ":code") ChangeTab(1);
-            else if (id == ":json") ChangeTab(2);
-            else
+            switch (node.Tag)
             {
-                if (tab != 0) ChangeTab(0);
-                Select(id);
+                case "code": ChangeTab(1); break;
+                case "json": ChangeTab(2); break;
+                case TreeTarget target: ActivateForm(target.FormId,target.ControlId); break;
             }
         });
     }
@@ -144,32 +209,24 @@ public partial class MainWindow
     void DeleteSelected()
     {
         Flush();
-        if (selected == null) return;
-        string old = selected;
-        selected = null;
-        Edit("component.remove", new { id = old });
+        if (selected == null) { RemoveForm(); return; }
+        Edit("component.remove", new { id = selected });
     }
     void OpenEvent(string id)
     {
         Flush();
         var c = project.Find(id);
         if (c.Event == "") return;
-        if (c.Handler == "") Edit("event.bind",new { id });
-        ChangeTab(1);
-        int index = Source.Text.IndexOf(project.Find(id).Handler, StringComparison.Ordinal);
-        if (index >= 0)
-        {
-            Source.Select(index, project.Find(id).Handler.Length);
-            Source.ScrollToLine(Source.GetLineIndexFromCharacterIndex(index));
-        }
+        if (Languages.HandlerOffset(project,c.Handler) < 0) Edit("event.bind",new { id });
+        GoToHandler(formId,id);
     }
     void Nudge(Key key, bool fast)
     {
         if (selected == null) return;
         var c = project.Find(selected);
         int d = fast ? 8 : 1;
-        int x = Math.Clamp(c.X + (key == Key.Left ? -d : key == Key.Right ? d : 0),0, project.Width-c.Width);
-        int y = Math.Clamp(c.Y + (key == Key.Up ? -d : key == Key.Down ? d : 0),0, project.Height-c.Height);
+        int x = Math.Clamp(c.X + (key == Key.Left ? -d : key == Key.Right ? d : 0),0, ActiveForm.Width-c.Width);
+        int y = Math.Clamp(c.Y + (key == Key.Up ? -d : key == Key.Down ? d : 0),0, ActiveForm.Height-c.Height);
         Edit("component.set", new { id = c.Id, properties = new { x,y } });
         Artboard.Focus();
     }
@@ -179,8 +236,8 @@ public partial class MainWindow
     void SetZoom()
     {
         if (Paper == null || Zoom == null || Zoom.SelectedIndex < 0 || Viewport.ActualWidth <= 0) return;
-        double fit = Math.Min((Viewport.ActualWidth - 76) / (project.Width + 2),
-                              (Viewport.ActualHeight - 76) / (project.Height + 39));
+        double fit = Math.Min((Viewport.ActualWidth - 76) / (ActiveForm.Width + 2),
+                              (Viewport.ActualHeight - 76) / (ActiveForm.Height + 39));
         double[] sizes = [Math.Clamp(fit, .1, 1),.5,.67,.8,1,1.25,1.5];
         double scale = sizes[Zoom.SelectedIndex];
         Paper.LayoutTransform = new ScaleTransform(scale,scale);
@@ -228,14 +285,14 @@ public partial class MainWindow
     readonly Dictionary<string,Grid> visuals = [];
     void DrawForm()
     {
-        Artboard.Width = project.Width;
-        Artboard.Height = project.Height;
-        FormCaption.Text = project.Title;
+        Artboard.Width = ActiveForm.Width;
+        Artboard.Height = ActiveForm.Height;
+        FormCaption.Text = ActiveForm.Title;
         SetZoom();
         Artboard.Children.Clear();
         visuals.Clear();
-        SelectionInfo.Text = $"MainForm    {project.Width} × {project.Height}";
-        foreach (var w in project.Controls)
+        SelectionInfo.Text = $"{formId}    {ActiveForm.Width} × {ActiveForm.Height}";
+        foreach (var w in ActiveForm.Controls)
         {
             var frame = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = w.Id + "  ·  " + T(w.Kind) };
             var content = new Border { IsHitTestVisible = false, Child = Mock(w), ClipToBounds = true, Opacity = w.Enabled ? 1 : .5 };
@@ -297,13 +354,13 @@ public partial class MainWindow
         var c = project.Find(dragging.Id);
         if (sizing)
         {
-            dragging.Width = Math.Clamp(GridPoint(c.Width+delta.X), 4, project.Width-c.X);
-            dragging.Height = Math.Clamp(GridPoint(c.Height+delta.Y), 2, project.Height-c.Y);
+            dragging.Width = Math.Clamp(GridPoint(c.Width+delta.X), 4, ActiveForm.Width-c.X);
+            dragging.Height = Math.Clamp(GridPoint(c.Height+delta.Y), 2, ActiveForm.Height-c.Y);
         }
         else
         {
-            dragging.X = Math.Clamp(GridPoint(c.X+delta.X), 0, project.Width-c.Width);
-            dragging.Y = Math.Clamp(GridPoint(c.Y+delta.Y), 0, project.Height-c.Height);
+            dragging.X = Math.Clamp(GridPoint(c.X+delta.X), 0, ActiveForm.Width-c.Width);
+            dragging.Y = Math.Clamp(GridPoint(c.Y+delta.Y), 0, ActiveForm.Height-c.Height);
         }
         Place(visuals[c.Id],dragging);
         SelectionInfo.Text = LocationText(dragging);
@@ -333,7 +390,7 @@ public partial class MainWindow
         PropsChanged = false;
         Inspector.IsEnabled = tab == 0;
         Widget? w = selected == null ? null : project.Find(selected);
-        var title = Caption(w == null ? "\uE8A1" : Glyph(w.Kind), w == null ? "MainForm" : T(w.Kind) + "  ·  " + w.Id,
+        var title = Caption(w == null ? "\uE8A1" : Glyph(w.Kind), w == null ? formId : T(w.Kind) + "  ·  " + w.Id,
             ColorOf("Accent"));
         title.Margin = new Thickness(0,2,0,8);
         Inspector.Children.Add(title);
@@ -378,10 +435,11 @@ public partial class MainWindow
         }
         if (w == null)
         {
-            Field(Inspector,"name","Name",project.Name);
-            Field(Inspector,"title","Title",project.Title);
-            Pair("width","height","Width","Height",project.Width,project.Height);
-            Field(Inspector,"version","Version",project.Version);
+            if (formId == Project.Main) Field(Inspector,"name","Name",project.Name);
+            else Field(Inspector,"id","FormId",formId);
+            Field(Inspector,"title","Title",ActiveForm.Title);
+            Pair("width","height","Width","Height",ActiveForm.Width,ActiveForm.Height);
+            if (formId == Project.Main) Field(Inspector,"version","Version",project.Version);
         }
         else
         {
@@ -393,6 +451,22 @@ public partial class MainWindow
             Pair("width","height","Width","Height",w.Width,w.Height);
             if (w.Kind is "ProgressBar" or "Slider" or "CheckBox" or "RadioButton" or "ComboBox" or "ListBox")
                 Field(Inspector,"value","Value",w.Value);
+            if (w.Kind == "Button" && project.Forms is { Count: > 0 })
+            {
+                Inspector.Children.Add(new TextBlock { Text = T("TargetForm"), Foreground = ColorOf("Muted"),
+                    FontSize = 12, Margin = new Thickness(0,5,0,3) });
+                var options = new List<string> { "" };
+                if (formId != Project.Main) options.Add(Project.Hide);
+                options.AddRange(project.Layouts().Where(f => f.Id != formId).Select(f => f.Id));
+                var combo = new ComboBox { Name = "TargetForm", MinHeight = 29, ToolTip = T("FormHint"),
+                    ItemsSource = options.Select(o => o switch {
+                        "" => T("NoAction"), Project.Hide => T("HideThis"), _ => o
+                    }).ToArray(), SelectedIndex = options.IndexOf(w.TargetForm ?? "") };
+                System.Windows.Automation.AutomationProperties.SetName(combo,T("TargetForm"));
+                combo.SelectionChanged += (_,_) => Changed();
+                fields["targetForm"] = () => JsonValue.Create(options[combo.SelectedIndex])!;
+                Inspector.Children.Add(combo);
+            }
             Flag("enabled","Enabled",w.Enabled);
             Flag("stretchX","StretchX",w.StretchX);
             Flag("stretchY","StretchY",w.StretchY);
@@ -415,13 +489,16 @@ public partial class MainWindow
         var data = new JsonObject();
         foreach (var (key,read) in fields) data[key] = read();
         if (selected == null)
-            Edit("form.set",data);
+        {
+            data["form"] = formId;
+            var next = Operations.Apply(project, [Operations.Command("form.set",data)]);
+            Commit(next, switchTo: new(data["id"]?.GetValue<string>() ?? formId));
+        }
         else
         {
             string id = selected;
             var next = Operations.Apply(project, [Operations.Command("component.set", new { id, properties = data })]);
-            selected = Operations.String(data,"id");
-            Commit(next);
+            Commit(next, switchTo: new(formId,Operations.String(data,"id")));
         }
     }
 }

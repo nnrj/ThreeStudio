@@ -62,10 +62,11 @@ internal sealed class Dialogs
         var d = new Dialogs(owner,"NewProject");
         var name = d.Entry("Name","MyApp");
         var languages = d.Choice("Language",Languages.All.Select(l => l.Name).ToArray(), Array.FindIndex(Languages.All,l => l.Id == lang));
-        var template = d.Choice("Template",[T("Sample"),T("Empty")],0);
+        var template = d.Choice("Template",[T("Sample"),T("FormsExample"),T("Empty")],0);
         d.dialog.Loaded += (_,_) => { name.Focus(); name.SelectAll(); };
         Project? result = null;
-        d.Show("Create",() => result = Project.Create(name.Text.Trim(),Languages.All[languages.SelectedIndex].Id,template.SelectedIndex == 0));
+        d.Show("Create",() => result = Project.Create(name.Text.Trim(),Languages.All[languages.SelectedIndex].Id,
+            template.SelectedIndex == 0,template.SelectedIndex == 1));
         return result;
     }
 

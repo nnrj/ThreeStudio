@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace ThreeCore;
 
@@ -45,13 +46,31 @@ public static class Languages
         return header + (sample ? l.Pattern.Replace("@", "on_go").Replace("%", l.Hello) : "");
     }
 
+    public static int HandlerOffset(Project p, string handler)
+    {
+        if (handler.Length == 0) return -1;
+        var name = "(?<handler>" + Regex.Escape(handler) + ")";
+        string signature = p.Language switch
+        {
+            "vbnet" => @"(?i)(?:(?:public|private|friend|shared|static)\s+)*sub\s+" + name + @"\s*\(",
+            "asm" => name + @"\s+(?i:proc)\b",
+            "rust" => @"(?:pub\s+)?fn\s+" + name + @"\s*\(",
+            "python" => @"def\s+" + name + @"\s*\(",
+            _ => @"(?:(?:static|public|private|internal|inline|final)\s+)*void\s+" + name + @"\s*\("
+        };
+        var match = Regex.Match(p.Code, @"^[ \t]*" + signature, RegexOptions.Multiline);
+        if (match.Success) return match.Groups["handler"].Index;
+        // Custom signatures (e.g. macro declarations) are still valid source.
+        match = Regex.Match(p.Code, @"\b" + Regex.Escape(handler) + @"\b");
+        return match.Success ? match.Index : -1;
+    }
+
     public static void Bind(Project p, Widget c)
     {
         if (c.Event == "") throw new InvalidDataException("This component has no default event.");
-        if (c.Handler != "") return;
-        c.Handler = "on_" + c.Id;
+        if (c.Handler == "") c.Handler = "on_" + c.Id;
         var l = ById(p.Language);
-        if (!System.Text.RegularExpressions.Regex.IsMatch(p.Code, @"\b" + c.Handler + @"\b"))
+        if (HandlerOffset(p,c.Handler) < 0)
             p.Code = p.Code.TrimEnd() + "\n\n" + l.Pattern.Replace("@", c.Handler).Replace("%", l.Example);
     }
 
@@ -59,9 +78,11 @@ public static class Languages
     {
         string template = File.ReadAllText(Path.Combine(sdk, p.Language + ".in"));
         var dispatch = new StringBuilder();
-        for (int i = 0; i < p.Controls.Count; i++)
+        int index = 0;
+        foreach (var control in p.AllControls())
         {
-            var name = p.Controls[i].Handler;
+            int i = index++;
+            var name = control.Handler;
             if (name == "") continue;
             dispatch.AppendLine(p.Language switch
             {

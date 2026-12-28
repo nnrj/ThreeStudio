@@ -9,6 +9,9 @@ EXPORTS
   ui_focus
   ui_message
   ui_close
+  ui_show_form
+  ui_hide_form
+  ui_form_visible
   ui_clear
   ui_line
   ui_rect

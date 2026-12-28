@@ -15,6 +15,10 @@ void ui_enable(const char *id, int enabled);
 void ui_focus(const char *id);
 void ui_message(const char *text);
 void ui_close(void);
+// Forms are modeless. Hiding a secondary window preserves its controls.
+void ui_show_form(const char *id);
+void ui_hide_form(const char *id);
+int ui_form_visible(const char *id);
 // Coordinates are device-independent pixels, colours are 0xRRGGBB.
 void ui_clear(const char *id);
 void ui_line(const char *id, int x, int y, int x2, int y2, int rgb);

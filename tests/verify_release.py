@@ -8,17 +8,25 @@ import re
 import subprocess
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-RELEASE = "ThreeStudio-0.1.0-x64"
+VERSION = ET.parse(ROOT / "Directory.Build.props").findtext("./PropertyGroup/Version")
+RELEASE = f"ThreeStudio-{VERSION}-x64"
 
 def check_docs(archive):
     documents = {"README.md", "README.zh.md", "docs/README.md"}
+    example = None
     for locale in ("en", "zh-Hans", "zh-Hant", "ja", "fr", "ru"):
-        for page in ("README.md", "automation.md", "publishing.md"):
+        for page in ("README.md", "automation.md", "publishing.md", "forms.md"):
             documents.add(f"docs/{locale}/{page}")
+        guide = archive.read(f"docs/{locale}/forms.md").decode("utf-8")
+        steps = json.loads(guide.split("```json", 1)[1].split("```", 1)[0])
+        if example is None:
+            example = steps
+        assert steps == example, locale
     assert archive.read("LICENSE") == (ROOT / "LICENSE").read_bytes()
     paths = set(archive.namelist())
     assert documents <= paths, documents - paths
@@ -32,6 +40,7 @@ def check_docs(archive):
             assert target in paths, (path, link)
             assert (ROOT / target).is_file(), target
     print("License, six language guides and offline Markdown links OK")
+    return example
 
 def check_studio(app):
     user = ct.WinDLL("user32", use_last_error=True)
@@ -76,7 +85,7 @@ def verify():
         target = Path(tmp)
         with zipfile.ZipFile(DIST / (RELEASE + ".zip")) as archive:
             assert archive.testzip() is None
-            check_docs(archive)
+            steps = check_docs(archive)
             for item in archive.namelist():
                 assert "out" not in Path(item).parts
                 assert archive.read(item) == (DIST / item).read_bytes()
@@ -88,11 +97,23 @@ def verify():
         with subprocess.Popen([target / "ThreeStudio.exe", project / "project.three"],
                               cwd=target, startupinfo=start) as app:
             check_studio(app)
-        result = subprocess.run([target / "three.exe", "test", project, "--steps",
-                                 project / "steps.json", "--json"], timeout=120,
-                                capture_output=True, cwd=target, encoding="utf-8")
-        assert result.returncode == 0 and json.loads(result.stdout)["result"]["passed"], result
-        print("Portable ZIP contents, IDE launch, Rust SDK and TextMeter assertions OK")
+
+        def run_cli(*args):
+            result = subprocess.run([target / "three.exe", *args, "--json"], timeout=120,
+                                    capture_output=True, cwd=target, encoding="utf-8")
+            assert result.returncode == 0, result
+            return json.loads(result.stdout)["result"]
+
+        hello = target / "HelloForms"
+        run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")
+        (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
+        for folder in (project, target / "Examples" / "LineTidy", hello):
+            assert run_cli("test", folder, "--steps", folder / "steps.json")["passed"], folder
+        artifact = run_cli("zip", hello)
+        with zipfile.ZipFile(artifact["zip"]) as package:
+            assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
+            assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()
+        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy and forms tutorial OK")
 
 if __name__ == "__main__":
     verify()

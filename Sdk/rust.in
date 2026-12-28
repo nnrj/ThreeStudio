@@ -13,6 +13,9 @@ extern "C" {
     fn ui_enable(id: *const c_char, enabled: i32);
     fn ui_focus(id: *const c_char);
     fn ui_close();
+    fn ui_show_form(id: *const c_char);
+    fn ui_hide_form(id: *const c_char);
+    fn ui_form_visible(id: *const c_char) -> i32;
     fn ui_clear(id: *const c_char);
     fn ui_line(id: *const c_char, x: i32, y: i32, x2: i32, y2: i32, rgb: i32);
     fn ui_rect(id: *const c_char, x: i32, y: i32, w: i32, h: i32, rgb: i32);
@@ -28,6 +31,9 @@ fn set_value(id: &str, n: i32) { unsafe { ui_set_value(string(id).as_ptr(), n) }
 fn enable(id: &str, enabled: bool) { unsafe { ui_enable(string(id).as_ptr(), i32::from(enabled)) } }
 fn focus(id: &str) { unsafe { ui_focus(string(id).as_ptr()) } }
 fn close() { unsafe { ui_close() } }
+fn show_form(id: &str) { unsafe { ui_show_form(string(id).as_ptr()) } }
+fn hide_form(id: &str) { unsafe { ui_hide_form(string(id).as_ptr()) } }
+fn form_visible(id: &str) -> bool { unsafe { ui_form_visible(string(id).as_ptr()) != 0 } }
 fn clear(id: &str) { unsafe { ui_clear(string(id).as_ptr()) } }
 fn line(id: &str, x: i32, y: i32, x2: i32, y2: i32, rgb: i32) {
     unsafe { ui_line(string(id).as_ptr(), x, y, x2, y2, rgb) }

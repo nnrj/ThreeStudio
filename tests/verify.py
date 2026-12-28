@@ -128,6 +128,12 @@ def verify():
             product = cli("package" if language == "cpp" else "build", folder, "--json")
             exe = Path(product["exe"])
             runtime = exe if language in ("cpp", "c", "rust", "asm") else exe.parent / "ThreeUI.dll"
+            if runtime == exe:
+                files = {exe.name}
+                if language == "cpp":
+                    files.add("ThreeUI-LICENSE.txt")
+                assert {f.name for f in exe.parent.iterdir()} == files, language
+                assert b"Microsoft.Windows.Common-Controls" in exe.read_bytes(), (language, "Missing manifest")
             assert license_bytes in runtime.read_bytes(), (language, "Missing ThreeUI notice")
             check_window(exe, name, language)
             if language == "cpp":

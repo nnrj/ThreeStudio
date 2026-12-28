@@ -46,6 +46,21 @@ public class App {
         }
     }
     static void close() throws Throwable { api("ui_close", FunctionDescriptor.ofVoid()).invokeExact(); }
+    static void showForm(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_show_form", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));
+        }
+    }
+    static void hideForm(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            api("ui_hide_form", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));
+        }
+    }
+    static boolean formVisible(String id) throws Throwable {
+        try (var a = Arena.ofConfined()) {
+            return (int)api("ui_form_visible", FunctionDescriptor.of(JAVA_INT, ADDRESS)).invokeExact(a.allocateFrom(id)) != 0;
+        }
+    }
     static void clear(String id) throws Throwable {
         try (var a = Arena.ofConfined()) {
             api("ui_clear", FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(a.allocateFrom(id));

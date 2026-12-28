@@ -12,12 +12,15 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.1 · Windows x64
-            three new <directory> [--name MyApp] [--lang cpp] [--sample]
+            ThreeStudio 0.2 · Windows x64
+            three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
-            three add <directory> --kind Button --id go --x 16 --y 20 --text OK
+            three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
+            three remove-form <directory> --id Options
+            three add <directory> --kind Button --id go --x 16 --y 20 --text OK [--form MainForm] [--targetForm Options]
             three set <directory> --id go --text "Go"
-            three form <directory> --title Hello --width 640
+            three form <directory> [--form MainForm] --title Hello --width 640
+            three preview <directory> [--form Options]
             three bind|remove <directory> --id go
             three code <directory> --file events.cpp
             three test <directory> --steps steps.json
@@ -54,7 +57,8 @@ static JsonObject Parse(string[] tokens)
     {
         "new" => "project.create", "inspect" => "project.get", "check" => "project.check",
         "add" => "component.add", "set" => "component.set", "remove" => "component.remove",
-        "form" => "form.set", "bind" => "event.bind", "code" => "code.set",
+        "form" => "form.set", "add-form" => "form.add", "remove-form" => "form.remove",
+        "bind" => "event.bind", "code" => "code.set",
         "test" => "app.test",
         "preview" => "preview.run", "build" => "build.run", "run" => "app.run", "debug" => "debug.run",
         "zip" => "package.zip", "package" => "package.build", "tools" => "tools.list",

@@ -21,8 +21,19 @@ struct Shape {
     bool rect;
 };
 struct Segment { float a[3], b[3]; };
+struct Form {
+    std::string id;
+    std::wstring caption;
+    int width{}, height{}, first{}, end{};
+    HWND window{};
+    HFONT font{};
+    UINT dpi{96};
+    bool visible{};
+    int px(int n) const { return MulDiv(n, dpi, 96); }
+};
 struct Widget {
-    std::string kind, id, handler;
+    Form *owner{};
+    std::string kind, id, handler, target;
     std::wstring text;
     int x, y, w, h, value, flags;
     HWND window{};
@@ -65,55 +76,83 @@ std::string utf8(const std::wstring &s) {
     WideCharToMultiByte(CP_UTF8, 0, s.data(), (int)s.size(), out.data(), n, nullptr, nullptr);
     return out;
 }
-std::wstring caption;
+std::vector<Form> forms;
 std::vector<Widget> widgets;
-HWND mainWindow;
-HFONT font;
-UINT dpi;
-int formWidth, formHeight;
+Form *primary{};
 ui_event callback;
 HANDLE debugPipe = INVALID_HANDLE_VALUE;
 bool testing = false;
 std::string lastMessage;
 bool ready = false;
 
-int px(int n) { return MulDiv(n, dpi, 96); }
 Widget *find(const char *id) {
     for (auto &c : widgets) if (id && c.id == id) return &c;
     return nullptr;
 }
+Form *formById(const char *id) {
+    if (id) for (auto &f : forms) if (f.id == id) return &f;
+    return nullptr;
+}
+void showForm(Form &f) {
+    f.visible = true;
+    if (testing) return;
+    ShowWindow(f.window, IsIconic(f.window) ? SW_RESTORE : SW_SHOW);
+    SetActiveWindow(f.window);
+    if (auto first = GetNextDlgTabItem(f.window, nullptr, FALSE)) SetFocus(first);
+}
+void hideForm(Form &f) {
+    // Closing the startup form in a secondary-form preview ends the preview.
+    if (&f == primary) {
+        if (primary != &forms.front()) PostMessageW(f.window, WM_CLOSE, 0, 0);
+        return;
+    }
+    f.visible = false;
+    if (!testing) ShowWindow(f.window, SW_HIDE);
+}
 void loadForm() {
     HMODULE module{};
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                       reinterpret_cast<LPCWSTR>(&mainWindow), &module);
+                       reinterpret_cast<LPCWSTR>(&forms), &module);
     auto res = FindResourceW(module, MAKEINTRESOURCEW(501), RT_RCDATA);
     if (!res) throw 1;
     Reader r{(const BYTE *)LockResource(LoadResource(module, res)), SizeofResource(module, res)};
-    if (r.number() != 1) throw 1;
-    caption = wide(r.text().c_str());
-    formWidth = r.number();
-    formHeight = r.number();
+    if (r.number() != 2) throw 1;
     int count = r.number();
-    if (count < 0 || count > 1024) throw 1;
-    widgets.resize(count);
-    for (auto &c : widgets) {
-        c.kind = r.text();
-        c.id = r.text();
-        c.handler = r.text();
-        c.text = wide(r.text().c_str());
-        c.x = r.number();
-        c.y = r.number();
-        c.w = r.number();
-        c.h = r.number();
-        c.value = r.number();
-        c.flags = r.number();
-        int lines = r.number();
-        if (lines < 0 || lines > 200000) throw 1;
-        if (lines) {
-            size_t size = lines * sizeof(Segment);
-            auto bytes = r.take(size);
-            c.mesh.resize(lines);
-            memcpy(c.mesh.data(), bytes, size);
+    int start = r.number();
+    if (count < 1 || count > 32 || start < 0 || start >= count) throw 1;
+    forms.resize(count);
+    primary = &forms[start];
+    for (auto &f : forms) {
+        f.id = r.text();
+        f.caption = wide(r.text().c_str());
+        f.width = r.number();
+        f.height = r.number();
+        int n = r.number();
+        f.first = (int)widgets.size();
+        if (n < 0 || n > 1024 - f.first) throw 1;
+        f.end = f.first + n;
+        for (int i = f.first; i < f.end; ++i) {
+            auto &c = widgets.emplace_back();
+            c.owner = &f;
+            c.kind = r.text();
+            c.id = r.text();
+            c.handler = r.text();
+            c.target = r.text();
+            c.text = wide(r.text().c_str());
+            c.x = r.number();
+            c.y = r.number();
+            c.w = r.number();
+            c.h = r.number();
+            c.value = r.number();
+            c.flags = r.number();
+            int lines = r.number();
+            if (lines < 0 || lines > 200000) throw 1;
+            if (lines) {
+                size_t size = lines * sizeof(Segment);
+                auto bytes = r.take(size);
+                c.mesh.resize(lines);
+                memcpy(c.mesh.data(), bytes, size);
+            }
         }
     }
 }
@@ -130,7 +169,13 @@ std::string quoted(const std::string &text) {
     return out + "\"";
 }
 std::string snapshot() {
-    std::string msg = "\"controls\":{";
+    std::string msg = "\"forms\":{";
+    for (const auto &f : forms) {
+        if (&f != &forms[0]) msg += ',';
+        msg += quoted(f.id) + ":{\"visible\":" + (f.visible ? "true" : "false")
+            + ",\"title\":" + quoted(utf8(f.caption)) + "}";
+    }
+    msg += "},\"controls\":{";
     for (const auto &w : widgets) {
         if (&w != &widgets[0]) msg += ',';
         msg += quoted(w.id) + ":{\"text\":" + quoted(ui_get_text(w.id.c_str()))
@@ -142,7 +187,7 @@ std::string snapshot() {
 void debugEvent(const Widget &c, const char *phase) {
     if (debugPipe == INVALID_HANDLE_VALUE || testing) return;
     std::string msg = "{\"phase\":\"" + std::string(phase) + "\",\"id\":" + quoted(c.id)
-        + ",\"handler\":" + quoted(c.handler) + "," + snapshot() + "}\n";
+        + ",\"form\":" + quoted(c.owner->id) + ",\"handler\":" + quoted(c.handler) + "," + snapshot() + "}\n";
     DWORD n;
     char command;
     if (!WriteFile(debugPipe, msg.data(), (DWORD)msg.size(), &n, nullptr) ||
@@ -170,7 +215,12 @@ void testForm() {
         if (!WriteFile(debugPipe, state.data(), (DWORD)state.size(), &written, nullptr)) break;
         int action = 0, index = -1, arg = 0;
         if (!receive(&action,4) || !action || !receive(&index,4) || !receive(&arg,4)) break;
-        if (index < 0 || index >= (int)widgets.size()) break;
+        if (action == 4) {
+            if (index < 0 || index >= (int)forms.size() || &forms[index] == primary) break;
+            SendMessageW(forms[index].window, WM_CLOSE, 0, 0);
+            continue;
+        }
+        if (index < 0 || index >= (int)widgets.size() || !widgets[index].owner->visible) break;
         auto &c = widgets[index];
         if (action == 1) {
             if (arg < 0 || arg > 4*1024*1024) break;
@@ -195,12 +245,14 @@ void testForm() {
 void fire(int index) {
     if (!ready || index < 0 || index >= (int)widgets.size()) return;
     const auto &c = widgets[index];
-    if (c.handler.empty()) return;
+    if (c.handler.empty() && c.target.empty()) return;
     static int depth = 0;
     if (depth >= 32) return;
     ++depth;
     debugEvent(c, "before");
-    callback(index);
+    if (!c.handler.empty()) callback(index);
+    if (c.target == "@hide") hideForm(*c.owner);
+    else if (!c.target.empty()) ui_show_form(c.target.c_str());
     debugEvent(c, "after");
     --depth;
 }
@@ -254,10 +306,10 @@ LRESULT CALLBACK surface(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
             SetDCPenColor(dc, s.color);
             if (s.rect) {
                 SetDCBrushColor(dc, s.color);
-                Rectangle(dc, px(s.x), px(s.y), px(s.x + s.a), px(s.y + s.b));
+                Rectangle(dc, c->owner->px(s.x), c->owner->px(s.y), c->owner->px(s.x + s.a), c->owner->px(s.y + s.b));
             } else {
-                MoveToEx(dc, px(s.x), px(s.y), nullptr);
-                LineTo(dc, px(s.a), px(s.b));
+                MoveToEx(dc, c->owner->px(s.x), c->owner->px(s.y), nullptr);
+                LineTo(dc, c->owner->px(s.a), c->owner->px(s.b));
             }
         }
         SelectObject(dc, oldBrush);
@@ -304,7 +356,7 @@ void makeControl(Widget &c, int index) {
         style &= ~WS_TABSTOP;
         style |= k == "Separator" ? SS_ETCHEDHORZ : SS_NOPREFIX | SS_NOTIFY | SS_CENTERIMAGE;
     }
-    c.window = CreateWindowExW(ex, cls, c.text.c_str(), style, 0, 0, 1, 1, mainWindow,
+    c.window = CreateWindowExW(ex, cls, c.text.c_str(), style, 0, 0, 1, 1, c.owner->window,
                                (HMENU)(INT_PTR)(100 + index), GetModuleHandleW(nullptr), &c);
     if (!c.window) throw 1;
     if (k == "TextArea" || k == "TextBox") SendMessageW(c.window, EM_SETLIMITTEXT, 0, 0);
@@ -320,28 +372,35 @@ void makeControl(Widget &c, int index) {
     }
     ui_set_value(c.id.c_str(), c.value);
 }
-void resize() {
+void resize(Form &f) {
     RECT client{};
-    GetClientRect(mainWindow, &client);
-    for (auto &c : widgets) {
-        int dx = (c.flags & 2) ? client.right - px(formWidth) : 0;
-        int dy = (c.flags & 4) ? client.bottom - px(formHeight) : 0;
-        int h = px(c.kind == "ComboBox" ? c.h + 180 : c.h);
-        MoveWindow(c.window, px(c.x), px(c.y), std::max(2, px(c.w) + dx), std::max(2, h + dy), TRUE);
+    GetClientRect(f.window, &client);
+    for (int i = f.first; i < f.end; ++i) {
+        auto &c = widgets[i];
+        int dx = (c.flags & 2) ? client.right - f.px(f.width) : 0;
+        int dy = (c.flags & 4) ? client.bottom - f.px(f.height) : 0;
+        int h = f.px(c.kind == "ComboBox" ? c.h + 180 : c.h);
+        MoveWindow(c.window, f.px(c.x), f.px(c.y), std::max(2, f.px(c.w) + dx), std::max(2, h + dy), TRUE);
     }
 }
-void updateFont() {
-    auto old = font;
-    font = CreateFontW(-px(14), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                       CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-    for (auto &c : widgets) SendMessageW(c.window, WM_SETFONT, (WPARAM)font, TRUE);
+void updateFont(Form &f) {
+    auto old = f.font;
+    f.font = CreateFontW(-f.px(14), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                         CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+    for (int i = f.first; i < f.end; ++i) SendMessageW(widgets[i].window, WM_SETFONT, (WPARAM)f.font, TRUE);
     if (old) DeleteObject(old);
 }
 LRESULT CALLBACK mainProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
+    auto f = reinterpret_cast<Form *>(GetWindowLongPtrW(w, GWLP_USERDATA));
+    if (msg == WM_NCCREATE) {
+        f = static_cast<Form *>(reinterpret_cast<CREATESTRUCTW *>(lp)->lpCreateParams);
+        SetWindowLongPtrW(w, GWLP_USERDATA, (LONG_PTR)f);
+    }
+    if (!f) return DefWindowProcW(w, msg, wp, lp);
     switch (msg) {
     case WM_COMMAND: {
         int index = LOWORD(wp) - 100;
-        if (index < 0 || index >= (int)widgets.size()) break;
+        if (index < f->first || index >= f->end) break;
         const auto &k = widgets[index].kind;
         int n = HIWORD(wp);
         if (k == "TextBox" || k == "TextArea") {
@@ -360,23 +419,59 @@ LRESULT CALLBACK mainProc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
         if (lp) fire(GetDlgCtrlID((HWND)lp) - 100);
         return 0;
     case WM_SIZE:
-        if (ready && wp != SIZE_MINIMIZED) resize();
+        if (ready && wp != SIZE_MINIMIZED) resize(*f);
         return 0;
     case WM_DPICHANGED:
         if (ready) {
-            dpi = HIWORD(wp);
-            updateFont();
+            f->dpi = HIWORD(wp);
+            updateFont(*f);
             auto r = reinterpret_cast<RECT *>(lp);
             SetWindowPos(w, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER);
-            resize();
+            resize(*f);
         }
         return 0;
-    case WM_DESTROY:
+    case WM_CLOSE:
+        if (f != primary) {
+            hideForm(*f);
+            return 0;
+        }
         ready = false;
-        PostQuitMessage(0);
+        break;
+    case WM_DESTROY:
+        if (f == primary) {
+            ready = false;
+            PostQuitMessage(0);
+        }
         return 0;
     }
     return DefWindowProcW(w, msg, wp, lp);
+}
+void createForm(Form &f, HINSTANCE instance) {
+    f.dpi = primary == &f ? GetDpiForSystem() : primary->dpi;
+    RECT r{0, 0, f.px(f.width), f.px(f.height)};
+    DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;
+    AdjustWindowRectExForDpi(&r, style, FALSE, 0, f.dpi);
+    int x = CW_USEDEFAULT, y = CW_USEDEFAULT;
+    if (&f != primary) {
+        RECT owner{};
+        GetWindowRect(primary->window, &owner);
+        x = (owner.left + owner.right - (r.right-r.left)) / 2;
+        y = (owner.top + owner.bottom - (r.bottom-r.top)) / 2;
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        if (GetMonitorInfoW(MonitorFromWindow(primary->window,MONITOR_DEFAULTTONEAREST),&monitor)) {
+            const RECT &work = monitor.rcWork;
+            x = (int)std::max(work.left, std::min((LONG)x, work.right - (r.right-r.left)));
+            y = (int)std::max(work.top, std::min((LONG)y, work.bottom - (r.bottom-r.top)));
+        }
+    }
+    f.window = CreateWindowExW(0, L"ThreeUI.Form", f.caption.c_str(), style, x, y, r.right-r.left, r.bottom-r.top,
+                               &f == primary ? nullptr : primary->window, nullptr, instance, &f);
+    if (!f.window) throw 1;
+    f.dpi = GetDpiForWindow(f.window);
+    for (int i = f.first; i < f.end; ++i) makeControl(widgets[i], i);
+    updateFont(f);
+    resize(f);
 }
 } // namespace
 
@@ -397,17 +492,8 @@ int ui_run(ui_event handler) {
         wc.lpfnWndProc = mainProc;
         wc.lpszClassName = L"ThreeUI.Form";
         RegisterClassW(&wc);
-        dpi = GetDpiForSystem();
-        RECT r{0, 0, px(formWidth), px(formHeight)};
-        AdjustWindowRectExForDpi(&r, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
-        mainWindow = CreateWindowExW(0, wc.lpszClassName, caption.c_str(), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                                     CW_USEDEFAULT, CW_USEDEFAULT, r.right-r.left, r.bottom-r.top,
-                                     nullptr, nullptr, wc.hInstance, nullptr);
-        if (!mainWindow) throw 1;
-        dpi = GetDpiForWindow(mainWindow);
-        for (int i = 0; i < (int)widgets.size(); ++i) makeControl(widgets[i], i);
-        updateFont();
-        resize();
+        createForm(*primary, wc.hInstance);
+        for (auto &f : forms) if (&f != primary) createForm(f, wc.hInstance);
         wchar_t pipe[160]{};
         auto n = GetEnvironmentVariableW(L"THREESTUDIO_DEBUG_PIPE", pipe, ARRAYSIZE(pipe));
         if (n > 0 && n < ARRAYSIZE(pipe) && std::wstring(pipe).starts_with(L"ThreeStudio-")) {
@@ -416,22 +502,21 @@ int ui_run(ui_event handler) {
         }
         ready = true;
         testing = debugPipe != INVALID_HANDLE_VALUE && GetEnvironmentVariableW(L"THREESTUDIO_TEST", nullptr, 0) != 0;
+        showForm(*primary);
         if (testing) {
             testForm();
-            DestroyWindow(mainWindow);
-        } else {
-            ShowWindow(mainWindow, SW_SHOW);
-            SetFocus(GetNextDlgTabItem(mainWindow, nullptr, FALSE));
+            DestroyWindow(primary->window);
         }
         MSG m{};
         while (GetMessageW(&m, nullptr, 0, 0) > 0) {
-            if (!IsDialogMessageW(mainWindow, &m)) {
+            HWND root = GetAncestor(m.hwnd, GA_ROOT);
+            if (!root || !IsDialogMessageW(root, &m)) {
                 TranslateMessage(&m);
                 DispatchMessageW(&m);
             }
         }
         if (debugPipe != INVALID_HANDLE_VALUE) CloseHandle(debugPipe);
-        DeleteObject(font);
+        for (auto &f : forms) DeleteObject(f.font);
         return (int)m.wParam;
     } catch (...) {
         MessageBoxW(nullptr, L"Cannot load the ThreeUI form.", L"ThreeUI", MB_ICONERROR);
@@ -485,9 +570,19 @@ void ui_enable(const char *id, int enabled) { if (auto c = find(id)) EnableWindo
 void ui_focus(const char *id) { if (auto c = find(id)) SetFocus(c->window); }
 void ui_message(const char *text) {
     if (testing) lastMessage = text ? text : "";
-    else MessageBoxW(mainWindow, wide(text).c_str(), caption.c_str(), MB_OK);
+    else {
+        auto owner = GetActiveWindow();
+        if (!owner) owner = primary->window;
+        MessageBoxW(owner, wide(text).c_str(), primary->caption.c_str(), MB_OK);
+    }
 }
-void ui_close() { PostMessageW(mainWindow, WM_CLOSE, 0, 0); }
+void ui_close() { PostMessageW(primary->window, WM_CLOSE, 0, 0); }
+void ui_show_form(const char *id) { if (auto f = formById(id)) showForm(*f); }
+void ui_hide_form(const char *id) { if (auto f = formById(id)) hideForm(*f); }
+int ui_form_visible(const char *id) {
+    auto f = formById(id);
+    return f && f->visible;
+}
 void ui_clear(const char *id) {
     if (auto c = find(id)) {
         c->shapes.clear();

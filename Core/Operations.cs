@@ -12,22 +12,25 @@ public static class Operations
         components = Project.Kinds,
         operations = new Dictionary<string,string>
         {
-            ["project.create"] = "name, language, sample?",
+            ["project.create"] = "name, language, sample?, template? (empty, sample or forms)",
             ["project.get"] = "returns project, code and revision",
-            ["form.set"] = "title?, name?, width?, height?, version?",
-            ["component.add"] = "kind, id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?",
-            ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler? }",
+            ["form.add"] = "id, title?, width?, height? (secondary window, default size 420x280)",
+            ["form.set"] = "form? (default MainForm), title?, width?, height?, id? (rename secondary), name?, version? (main only)",
+            ["form.remove"] = "id (removes secondary window, its controls and incoming button links, keeps event source)",
+            ["component.add"] = "form? (default MainForm), kind, id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm?",
+            ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm? }",
             ["component.remove"] = "id",
             ["event.bind"] = "id (create a default handler if missing)",
             ["code.set"] = "code (event source for current language)",
             ["project.apply"] = "commands [{op,args},...] (atomic edit batch)",
             ["project.check"] = "validate a project or preflight args.commands",
-            ["preview.run"] = "native preview without compiling or executing event source",
+            ["preview.run"] = "form? (default MainForm), native preview with button links but no user code",
             ["build.run"] = "build Windows x64 output", ["app.run"] = "build and launch",
-            ["app.test"] = "steps [{op:setText,id,text}, {op:click,id}, {op:setValue,id,value}, {op:expect,id,properties}]",
+            ["app.test"] = "steps [{op:setText,id,text}, {op:click,id}, {op:setValue,id,value}, {op:expect,id,properties}, {op:expectForm,id,visible}, {op:closeForm,id}]",
             ["debug.run"] = "build, launch and trace control events", ["package.zip"] = "portable archive",
             ["package.build"] = "portable archive and installer, iscc?", ["tools.list"] = "iscc?"
         },
+        forms = "MainForm is the main window. Controls have project-wide unique IDs. Button targetForm opens a form after its handler, @hide hides its own secondary window. Use an empty string to clear.",
         example = new { op = "component.add", project = "Hello", args = new { kind = "Button", id = "ok", text = "OK" } },
         writes = "Supply baseRevision from project.get to guard against stale changes."
     };
@@ -49,33 +52,59 @@ public static class Operations
             string op = String(command, "op");
             switch (op)
             {
+                case "form.add":
                 case "form.set":
+                    bool adding = op == "form.add";
+                    IFormLayout form;
+                    if (adding)
+                    {
+                        string newId = String(args, "id");
+                        var extra = new ExtraForm { Id = newId, Title = newId };
+                        (p.Forms ??= []).Add(extra);
+                        form = extra;
+                    }
+                    else form = p.Form(args["form"]?.GetValue<string>() ?? Project.Main);
                     foreach (var (key, value) in args)
                     {
                         if (value == null) throw new InvalidDataException(key);
                         switch (key)
                         {
-                            case "title": p.Title = value.GetValue<string>(); break;
-                            case "name": p.Name = value.GetValue<string>(); break;
-                            case "version": p.Version = value.GetValue<string>(); break;
-                            case "width": p.Width = value.GetValue<int>(); break;
-                            case "height": p.Height = value.GetValue<int>(); break;
+                            case "form" when !adding: break;
+                            case "id" when adding: break;
+                            case "id" when form is ExtraForm secondary:
+                                string id = value.GetValue<string>();
+                                foreach (var link in p.AllControls().Where(w => w.TargetForm == secondary.Id)) link.TargetForm = id;
+                                secondary.Id = id;
+                                break;
+                            case "title": form.Title = value.GetValue<string>(); break;
+                            case "name" when form == p: p.Name = value.GetValue<string>(); break;
+                            case "version" when form == p: p.Version = value.GetValue<string>(); break;
+                            case "width": form.Width = value.GetValue<int>(); break;
+                            case "height": form.Height = value.GetValue<int>(); break;
                             default: throw new InvalidDataException("Unknown form property: " + key);
                         }
                     }
+                    break;
+                case "form.remove":
+                    if (p.Form(String(args,"id")) is not ExtraForm removed)
+                        throw new InvalidDataException("Cannot remove MainForm.");
+                    p.Forms!.Remove(removed);
+                    if (p.Forms.Count == 0) p.Forms = null;
+                    foreach (var link in p.AllControls().Where(w => w.TargetForm == removed.Id)) link.TargetForm = null;
                     break;
                 case "component.add":
                     string kind = String(args, "kind");
                     if (!Project.Kinds.Contains(kind)) throw new InvalidDataException("Unknown component: " + kind);
                     var c = Project.MakeWidget(kind, args["id"]?.GetValue<string>() ?? p.NextId(kind), 16, 16);
                     SetProperties(c, args, adding: true);
-                    p.Controls.Add(c);
+                    p.Form(args["form"]?.GetValue<string>() ?? Project.Main).Controls.Add(c);
                     break;
                 case "component.set":
                     SetProperties(p.Find(String(args, "id")), Obj(args["properties"]), adding: false);
                     break;
                 case "component.remove":
-                    p.Controls.Remove(p.Find(String(args, "id")));
+                    var itemToRemove = p.Find(String(args, "id"));
+                    p.Layouts().First(f => f.Controls.Contains(itemToRemove)).Controls.Remove(itemToRemove);
                     break;
                 case "event.bind":
                     Languages.Bind(p, p.Find(String(args, "id")));
@@ -99,7 +128,9 @@ public static class Operations
             switch (key)
             {
                 case "kind" when adding: break;
+                case "form" when adding: break;
                 case "id": w.Id = val.GetValue<string>(); break;
+                case "targetForm": w.TargetForm = val.GetValue<string>() is { Length: > 0 } id ? id : null; break;
                 case "text": w.Text = val.GetValue<string>(); break;
                 case "handler": w.Handler = val.GetValue<string>(); break;
                 case "value": w.Value = val.GetValue<int>(); break;
@@ -126,8 +157,10 @@ public static class Operations
         Project p;
         if (op == "project.create")
         {
+            string template = args["template"]?.GetValue<string>() ?? (args["sample"]?.GetValue<bool>() == true ? "sample" : "empty");
+            if (template is not ("empty" or "sample" or "forms")) throw new InvalidDataException("Unknown template: " + template);
             p = Project.Create(args["name"]?.GetValue<string>() ?? "MyApp", args["language"]?.GetValue<string>() ?? "cpp",
-                args["sample"]?.GetValue<bool>() ?? false);
+                template == "sample", template == "forms");
             ProjectStore.Save(directory, p, null);
         }
         else
@@ -139,7 +172,7 @@ public static class Operations
             switch (op)
             {
                 case "project.get": break;
-                case "preview.run": return new { exitCode = await Builder.Preview(p,directory,cancel) };
+                case "preview.run": return new { exitCode = await Builder.Preview(p,directory,cancel,args["form"]?.GetValue<string>() ?? Project.Main) };
                 case "project.apply":
                 case "project.check":
                     if (args["commands"] is JsonArray batch) p = Apply(p, batch);

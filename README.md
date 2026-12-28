@@ -1,4 +1,4 @@
-# ThreeStudio 0.1.0
+# ThreeStudio 0.2.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -6,7 +6,7 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 
 **[User guides](./docs/README.md)**　[English](./docs/en/README.md) · [简体中文](./docs/zh-Hans/README.md) · [繁體中文](./docs/zh-Hant/README.md) · [日本語](./docs/ja/README.md) · [Français](./docs/fr/README.md) · [Русский](./docs/ru/README.md)
 
-[Build your first tool](./docs/en/README.md) · [CLI and AI automation](./docs/en/automation.md) · [Building and publishing](./docs/en/publishing.md) · [MIT license](./LICENSE)
+[Build your first tool](./docs/en/README.md) · [Multiple forms](./docs/en/forms.md) · [CLI and AI automation](./docs/en/automation.md) · [Building and publishing](./docs/en/publishing.md) · [MIT license](./LICENSE)
 
 ## Quick start
 
@@ -19,6 +19,8 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | Action | Shortcut |
 | --- | --- |
 | New project / Open `project.three` | Ctrl+N / Ctrl+O |
+| Add a form | Ctrl+Shift+N |
+| Find in Code or JSON / Next / Previous | Ctrl+F / F3 / Shift+F3 |
 | Save / Save a copy | Ctrl+S / Ctrl+Shift+S |
 | Native preview / Build and run / Build | F4 / F5 / F6 |
 | Publish a ZIP and installer | F7. For a ZIP alone, use the Publish menu. |
@@ -26,6 +28,12 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | Step to the next pause / Continue / Stop | F10 / F5 / Shift+F5 |
 
 **Rust sample**　Copy the entire `Examples/TextMeter` folder to a writable workspace. Press Ctrl+O, open [project.three](./Examples/TextMeter/project.three) and press F5. As you type, TextMeter counts Unicode scalar values, non-whitespace characters, lines and UTF-8 bytes. It normalizes line endings to LF. A single displayed character may contain multiple scalar values. See the [event code](./Examples/TextMeter/main.rs) and [automated test steps](./Examples/TextMeter/steps.json).
+
+## Build a tool with two windows
+
+Press **Ctrl+N** and choose **Two forms · greeting and result**. Select the `go` button on `MainForm`. Its **After click** property opens `ResultForm` after the handler updates the greeting. **F4** previews the selected form and its links without executing event code. **F5** starts the app from `MainForm`. In the code editor, use the list above the line numbers to jump between handlers. With **F9** and **F10**, watch which windows open and which values change during each event.
+
+For a working example, copy `Examples/LineTidy` to a writable directory and open its [project.three](./Examples/LineTidy/project.three). Change the sorting and deduplication options in the second window and watch the result update in the first. See the [Rust source](./Examples/LineTidy/main.rs), [test steps](./Examples/LineTidy/steps.json) and [guide to multiple forms](./docs/en/forms.md).
 
 ## Projects and toolchains
 
@@ -44,7 +52,7 @@ ThreeStudio looks for Inno Setup on PATH and in common installation directories.
 
 A project contains `project.three` (UTF-8 JSON, schema 1) and one `main.*` event source file. During a build, ThreeStudio inserts your code into a language template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release) and generates an entry point and event dispatcher. Avoid defining another entry point. The layout and code are saved separately. Check references in your source when renaming controls. **Save a copy** writes the layout and event source only. Copy external models separately.
 
-- The form's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. The `title` is the visible caption and supports Unicode. Each control needs a unique `id`.
+- The project's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. Each form's `title` is the visible caption and supports Unicode. Control IDs must be unique across the project.
 - Coordinates are logical pixels at 96 DPI. Set `stretchX` or `stretchY` to resize a control with its form. Combo boxes and list boxes use `|` to separate items in `text`, with a zero-based index in `value`.
 - The 14 controls are labels, buttons, single-line and multiline text boxes, check boxes, radio buttons, combo boxes, list boxes, sliders, progress bars, date pickers, separators, a 2D canvas and a 3D model viewer. Interactive controls expose a default click, change or selection event.
 - Use `ui_line`, `ui_rect` and `ui_clear` on a `Canvas`. Leave a `Model3D` control's `text` empty for a cube, or enter a project-relative OBJ path such as `models/chair.obj`. The app embeds a wireframe of the model. Drag horizontally to rotate it.
@@ -120,10 +128,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## Current scope
 
-This first release supports one form and one event source file per project. The editor provides basic text editing, and debugging works at the event level. Multiple forms, source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
+Each project supports up to 32 modeless windows and 1,024 controls sharing one event source file. Existing single-form projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
 
 ## License
 
-ThreeStudio, ThreeUI, the language templates and the bundled sample use the [MIT license](./LICENSE). You can choose a separate license for your own application code, including for commercial, closed-source software. Retain the copyright and permission notices when distributing copies or substantial portions of ThreeStudio.
+ThreeStudio, ThreeUI, the language templates and the bundled samples use the [MIT license](./LICENSE). You can choose a separate license for your own application code, including for commercial, closed-source software. Retain the copyright and permission notices when distributing copies or substantial portions of ThreeStudio.
 
 Generated applications embed the ThreeUI notice in the native EXE or `ThreeUI.dll`. ZIP archives and installers created through Publish also include `ThreeUI-LICENSE.txt`. This file covers ThreeUI. Document the terms for your own app and any other dependencies separately.

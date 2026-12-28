@@ -120,6 +120,9 @@ public static class Tools
         string sdk = Sdk;
         string code = Languages.Generate(p, sdk);
         bool native = p.Language is "c" or "cpp" or "asm" or "rust";
+        // Link outside the published directory. Only the native executable,
+        // with its Windows manifest embedded, belongs in a standalone build.
+        string linked = Path.Combine(work, p.Name + ".exe");
         var env = native ? await VisualStudio(cancel) : null;
         string? path = env?.GetValueOrDefault("PATH");
         async Task Run(string name, params string[] args)
@@ -142,15 +145,16 @@ public static class Tools
             case "c":
                 await Run("cl", "/nologo", "/O1", "/MT", "/utf-8", "/EHsc", "/I" + sdk,
                     p.Language == "cpp" ? "/std:c++20" : "/std:c17", source, start, lib,
-                    "/link", "/SUBSYSTEM:WINDOWS", "/OUT:" + exe);
+                    "/link", "/SUBSYSTEM:WINDOWS", "/MANIFEST:EMBED", "/OUT:" + linked);
                 break;
             case "asm":
                 await Run("ml64", "/nologo", "/c", source);
-                await Run("link", "/nologo", "/SUBSYSTEM:WINDOWS", "/OUT:" + exe, "app.obj", start, lib);
+                await Run("link", "/nologo", "/SUBSYSTEM:WINDOWS", "/MANIFEST:EMBED", "/OUT:" + linked, "app.obj", start, lib);
                 break;
             case "rust":
                 await Run("rustc", source, "--edition", "2021", "-C", "opt-level=s", "-C", "panic=abort",
-                    "-C", "target-feature=+crt-static", "-L", "native=" + sdk, "-o", exe);
+                    "-C", "target-feature=+crt-static", "-C", "strip=debuginfo", "-C", "link-arg=/MANIFEST:EMBED",
+                    "-L", "native=" + sdk, "-o", linked);
                 break;
             case "python":
                 await Run("python", "-I", "-c", "import sys; compile(open(sys.argv[1], 'rb').read(), 'app.py', 'exec')", source);
@@ -166,7 +170,8 @@ public static class Tools
                 break;
         }
         string runtime = native ? exe : Path.Combine(output, "ThreeUI.dll");
-        if (!native) File.Copy(Path.Combine(sdk, "ThreeUI.dll"), runtime);
+        if (native) File.Move(linked,exe);
+        else File.Copy(Path.Combine(sdk, "ThreeUI.dll"), runtime);
         NativeForm.Embed(runtime, p, Path.GetDirectoryName(work)!);
     }
 }
@@ -175,14 +180,14 @@ public record Artifact(string Exe, string? Zip, string? Installer);
 
 public static class Builder
 {
-    public static async Task<int> Preview(Project p, string directory, CancellationToken cancel)
+    public static async Task<int> Preview(Project p, string directory, CancellationToken cancel, string form = Project.Main)
     {
         p.Validate();
         string file = Path.Combine(Path.GetTempPath(), "ThreePreview-" + Guid.NewGuid().ToString("N") + ".exe");
         File.Copy(Path.Combine(Tools.Sdk, "PreviewHost.exe"), file);
         try
         {
-            NativeForm.Embed(file,p,directory);
+            NativeForm.Embed(file,p,directory,form);
             using var process = Start(file);
             using var stop = cancel.Register(() => { if (!process.HasExited) process.Kill(true); });
             await process.WaitForExitAsync();
@@ -315,11 +320,32 @@ public static class Builder
                 throw new IOException("Application failed to connect.");
             await connect;
             var state = await State();
+            var layouts = project.Layouts().ToList();
+            var controls = project.AllControls().ToList();
             foreach (var node in steps)
             {
                 var step = Operations.Obj(node);
                 var op = Operations.String(step,"op");
                 var id = Operations.String(step,"id");
+                if (op is "expectForm" or "closeForm")
+                {
+                    var form = project.Form(id);
+                    var visible = state["forms"]![id]!["visible"]!.GetValue<bool>();
+                    if (op == "expectForm")
+                    {
+                        var expected = step["visible"]?.GetValue<bool>() ?? throw new InvalidDataException("Missing visible.");
+                        if (visible != expected) throw new InvalidDataException($"{id}.visible: expected {expected}, got {visible}");
+                    }
+                    else
+                    {
+                        if (form == project || !visible) throw new InvalidDataException($"Not an open secondary form: {id}");
+                        writer.Write(4);
+                        writer.Write(layouts.IndexOf(form));
+                        writer.Write(0);
+                        state = await State();
+                    }
+                    continue;
+                }
                 var w = project.Find(id);
                 if (op == "expect")
                 {
@@ -330,6 +356,9 @@ public static class Builder
                             throw new InvalidDataException($"{id}.{key}: expected {value}, got {actual[key]}");
                     continue;
                 }
+                var owner = layouts.First(f => f.Controls.Contains(w));
+                if (!state["forms"]![owner.Id]!["visible"]!.GetValue<bool>())
+                    throw new InvalidDataException($"Cannot interact with {id} on hidden form {owner.Id}.");
                 int action = op switch
                 {
                     "setText" when w.Kind is "TextBox" or "TextArea" => 1,
@@ -338,7 +367,7 @@ public static class Builder
                     _ => throw new InvalidDataException($"Unsupported step {op} for {w.Kind}")
                 };
                 writer.Write(action);
-                writer.Write(project.Controls.IndexOf(w));
+                writer.Write(controls.IndexOf(w));
                 if (action == 1)
                 {
                     var bytes = Encoding.UTF8.GetBytes(Operations.String(step,"text"));

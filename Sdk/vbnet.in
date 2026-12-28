@@ -23,6 +23,12 @@ Module App
     End Sub
     <DllImport(UiLibrary, EntryPoint:="ui_close")> Private Sub Close()
     End Sub
+    <DllImport(UiLibrary, EntryPoint:="ui_show_form")> Private Sub ShowForm(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String)
+    End Sub
+    <DllImport(UiLibrary, EntryPoint:="ui_hide_form")> Private Sub HideForm(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String)
+    End Sub
+    <DllImport(UiLibrary, EntryPoint:="ui_form_visible")> Private Function FormVisible(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String) As Boolean
+    End Function
     <DllImport(UiLibrary, EntryPoint:="ui_clear")> Private Sub Clear(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String)
     End Sub
     <DllImport(UiLibrary, EntryPoint:="ui_line")> Private Sub Line(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String, x As Integer, y As Integer, x2 As Integer, y2 As Integer, rgb As Integer)

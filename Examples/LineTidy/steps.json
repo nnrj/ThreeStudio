@@ -1,0 +1,19 @@
+[
+  {"op":"expectForm","id":"Options","visible":false},
+  {"op":"setText","id":"input","text":"  B  \r\nA\r\n\r\nB\r\n🌐"},
+  {"op":"expect","id":"output","properties":{"text":"B\r\nA\r\n🌐"}},
+  {"op":"click","id":"options"},
+  {"op":"expectForm","id":"Options","visible":true},
+  {"op":"click","id":"sortLines"},
+  {"op":"expect","id":"output","properties":{"text":"A\r\nB\r\n🌐"}},
+  {"op":"click","id":"unique"},
+  {"op":"expect","id":"summary","properties":{"text":"整理结果  ·  4 行"}},
+  {"op":"click","id":"accept"},
+  {"op":"expectForm","id":"Options","visible":false},
+  {"op":"click","id":"replace"},
+  {"op":"expect","id":"input","properties":{"text":"A\r\nB\r\nB\r\n🌐"}},
+  {"op":"click","id":"options"},
+  {"op":"expect","id":"sortLines","properties":{"value":1}},
+  {"op":"closeForm","id":"Options"},
+  {"op":"expectForm","id":"Options","visible":false}
+]
