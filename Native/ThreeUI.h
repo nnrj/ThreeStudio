@@ -17,6 +17,7 @@ int ui_value(const char *id);
 // A programmatic page change does not invoke its selection handler.
 void ui_set_value(const char *id, int value);
 void ui_enable(const char *id, int enabled);
+int ui_enabled(const char *id);
 void ui_focus(const char *id);
 void ui_message(const char *text);
 void ui_close(void);

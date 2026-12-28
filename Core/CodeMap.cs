@@ -50,6 +50,9 @@ public sealed class CodeMap
     static IEnumerable<string> Methods(string mode)
     {
         if (mode == "json") yield break;
+        if (mode == "vb6")
+            foreach (var name in "Caption Text Enabled SetFocus ListIndex Show Hide Visible Unload MsgBox vbChecked vbUnchecked vbCrLf Trim Left Right Len Mid CStr".Split(' '))
+                yield return name;
         foreach (var method in "text set_text message value set_value enable focus close show_form hide_form form_visible clear line rect".Split(' '))
         {
             string pascal = string.Concat(method.Split('_').Select(s => char.ToUpperInvariant(s[0]) + s[1..]));

@@ -24,6 +24,7 @@ $samples = foreach ($name in 'TextMeter','LineTidy','ListMaker') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
 $samples += 'Examples/LineTidy/Options.rs'
+$samples += 'Examples/CaseTools/project.three','Examples/CaseTools/main.bas','Examples/CaseTools/steps.json'
 $documents = @('LICENSE','THIRD-PARTY-NOTICES.txt','README.md','README.zh.md')
 $documents += Get-ChildItem -LiteralPath "$root\docs" -File -Filter '*.md' -Recurse | ForEach-Object {
     $_.FullName.Substring($root.Length + 1).Replace('\','/')

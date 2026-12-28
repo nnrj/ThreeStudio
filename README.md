@@ -1,4 +1,4 @@
-# ThreeStudio 0.6.0
+# ThreeStudio 0.7.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -73,6 +73,7 @@ The IDE uses WPF on .NET 10. The designer shows representations of controls. Bot
 | Rust | `rust` · main.rs | rustc with the default `x86_64-pc-windows-msvc` toolchain, MSVC linker and Windows SDK. Single EXE. |
 | Assembly | `asm` · main.asm | MSVC's ml64.exe and link.exe, plus the Windows SDK. MASM x64, single EXE. |
 | C# / VB.NET | `csharp` · main.cs / `vbnet` · main.vb | The 64-bit csc or vbc compiler from .NET Framework 4.x. The target needs the corresponding Framework runtime and the bundled ThreeUI.dll. |
+| VB6 syntax subset | `vb6` · main.bas | Translated at build time using the VB.NET x64 toolchain above. See [compatibility](./docs/en/classic-basic.md) and [CaseTools](./Examples/CaseTools/main.bas). |
 | Python | `python` · main.py | 64-bit Python 3 with python and pythonw on PATH. The package contains the script and a native launcher. The target also needs Python. |
 | Java | `java` · main.java | A 64-bit JDK 22+ with javac and javaw on PATH. The target needs 64-bit Java 22+. |
 

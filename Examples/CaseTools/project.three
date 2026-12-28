@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "CaseTools",
+  "language": "vb6",
+  "version": "1.0.0",
+  "title": "CaseTools · 大小写转换",
+  "width": 560,
+  "height": 362,
+  "controls": [
+    { "kind": "Label", "id": "title", "text": "粘贴文字，保留换行和非拉丁字符。", "x": 20, "y": 16, "width": 520, "height": 24, "anchorX": "stretch" },
+    { "kind": "TextArea", "id": "source", "text": "", "x": 20, "y": 48, "width": 520, "height": 94, "anchorX": "stretch", "handler": "source_Change" },
+    { "kind": "CheckBox", "id": "trimSpaces", "text": "去掉首尾空格", "x": 20, "y": 154, "width": 168, "height": 30, "value": 1 },
+    { "kind": "Button", "id": "upper", "text": "转为大写", "x": 310, "y": 152, "width": 108, "height": 34, "anchorX": "right", "enabled": false, "handler": "upper_Click" },
+    { "kind": "Button", "id": "lower", "text": "转为小写", "x": 432, "y": 152, "width": 108, "height": 34, "anchorX": "right", "enabled": false, "handler": "lower_Click" },
+    { "kind": "TextArea", "id": "result", "text": "", "x": 20, "y": 198, "width": 520, "height": 108, "anchorX": "stretch", "anchorY": "stretch" },
+    { "kind": "Label", "id": "status", "text": "等待输入", "x": 20, "y": 316, "width": 520, "height": 28, "anchorX": "stretch", "anchorY": "bottom" }
+  ]
+}

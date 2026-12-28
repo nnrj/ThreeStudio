@@ -14,6 +14,7 @@ INVALID = {
     "rust": '    compile_error!("Intentional");',
     "csharp": "#error Intentional",
     "vbnet": "Private broken As Integer = )",
+    "vb6": "Private broken As Integer = )",
     "java": "static int broken = ;",
     "python": "def broken(:",
 }
@@ -71,7 +72,8 @@ def exercise(folder, language, extension):
     file = "Result." + extension
     cli("add-module", folder, "--source", file, "--form", "ResultForm", "--json")
     saved = cli("bind", folder, "--id", "back", "--json")
-    assert "on_back" in saved["moduleCode"][file] and "on_back" not in saved["code"]
+    event = "back_Click" if language == "vb6" else "on_back"
+    assert event in saved["moduleCode"][file] and event not in saved["code"]
     again = cli("bind", folder, "--id", "back", "--json")
     assert again["revision"] == saved["revision"]
     steps = [{"op": "click", "id": "go"}, {"op": "click", "id": "back"},

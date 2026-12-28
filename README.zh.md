@@ -1,4 +1,4 @@
-# ThreeStudio 0.6.0
+# ThreeStudio 0.7.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -73,6 +73,7 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 | Rust | `rust` · main.rs | rustc，默认工具链 x86_64-pc-windows-msvc，MSVC 链接工具和 Windows SDK，单 EXE |
 | 汇编 | `asm` · main.asm | MSVC 的 ml64.exe、link.exe 及 Windows SDK，MASM x64，单 EXE |
 | C# / VB.NET | `csharp` · main.cs / `vbnet` · main.vb | Windows .NET Framework 4.x 的 64 位 csc / vbc，目标机需要对应 Framework 及随包 ThreeUI.dll |
+| VB6 常用语法子集 | `vb6` · main.bas | 构建时转为 VB.NET，使用同一套 x64 工具链。见[兼容范围](./docs/zh-Hans/classic-basic.md)和 [CaseTools 实例](./Examples/CaseTools/main.bas) |
 | Python | `python` · main.py | 64 位 Python 3，PATH 中有 python 和 pythonw，分发包含脚本和原生启动器，目标机也需要 Python |
 | Java | `java` · main.java | 64 位 JDK 22+，PATH 中有 javac 和 javaw，目标机需要 64 位 Java 22+ |
 

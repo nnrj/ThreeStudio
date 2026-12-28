@@ -18,7 +18,8 @@ VERSION = ET.parse(ROOT / "Directory.Build.props").findtext("./PropertyGroup/Ver
 RELEASE = f"ThreeStudio-{VERSION}-x64"
 
 def check_docs(archive):
-    documents = {"README.md", "README.zh.md", "docs/README.md"}
+    documents = {"README.md", "README.zh.md", "docs/README.md", "docs/ROADMAP.md"}
+    documents.update(("docs/en/classic-basic.md", "docs/zh-Hans/classic-basic.md"))
     example = layout_example = None
     for locale in ("en", "zh-Hans", "zh-Hant", "ja", "fr", "ru"):
         for page in ("README.md", "automation.md", "publishing.md", "forms.md", "layout.md"):
@@ -141,7 +142,8 @@ def verify():
         hello = target / "HelloForms"
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")
         (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
-        for folder in (project, target / "Examples" / "LineTidy", target / "Examples" / "ListMaker", hello):
+        for folder in (project, target / "Examples" / "LineTidy", target / "Examples" / "ListMaker",
+                       target / "Examples" / "CaseTools", hello):
             assert run_cli("test", folder, "--steps", folder / "steps.json")["passed"], folder
         run_cli("add-module", hello, "--source", "ResultForm.rs", "--form", "ResultForm")
         run_cli("bind", hello, "--id", "back")
@@ -152,7 +154,7 @@ def verify():
         with zipfile.ZipFile(artifact["zip"]) as package:
             assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
             assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()
-        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, ListMaker, forms and module tutorial OK")
+        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, ListMaker, CaseTools, forms and module tutorial OK")
 
 if __name__ == "__main__":
     verify()

@@ -6,6 +6,7 @@ EXPORTS
   ui_value
   ui_set_value
   ui_enable
+  ui_enabled
   ui_focus
   ui_message
   ui_close

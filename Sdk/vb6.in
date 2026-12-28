@@ -1,0 +1,86 @@
+    ' This fragment is inserted into the shared VB.NET host before compilation.
+    Private ClassicOwner As String = "MainForm"
+    Private Const vbChecked As Short = 1
+    Private Const vbUnchecked As Short = 0
+    <DllImport(UiLibrary)> Private Function ui_enabled(<MarshalAs(UnmanagedType.LPUTF8Str)> id As String) As Integer
+    End Function
+
+    Private Class ClassicObject
+        Private ReadOnly key As String
+        Public Sub New(id As String)
+            key = id
+        End Sub
+        Public Property Text As String
+            Get
+                Return TextOf(key)
+            End Get
+            Set(s As String)
+                SetText(key, s)
+            End Set
+        End Property
+        Public Property Caption As String
+            Get
+                Return Text
+            End Get
+            Set(s As String)
+                Text = s
+            End Set
+        End Property
+        Public Property Value As Integer
+            Get
+                Return App.Value(key)
+            End Get
+            Set(n As Integer)
+                App.SetValue(key, n)
+            End Set
+        End Property
+        Public Property ListIndex As Integer
+            Get
+                Return Value
+            End Get
+            Set(n As Integer)
+                Value = n
+            End Set
+        End Property
+        Public Property Enabled As Boolean
+            Get
+                Return ui_enabled(key) <> 0
+            End Get
+            Set(b As Boolean)
+                Enable(key, b)
+            End Set
+        End Property
+        Public Property Visible As Boolean
+            Get
+                Return FormVisible(key)
+            End Get
+            Set(b As Boolean)
+                If b Then
+                    ShowForm(key)
+                Else
+                    HideForm(key)
+                End If
+            End Set
+        End Property
+        Public Sub SetFocus()
+            Focus(key)
+        End Sub
+        Public Sub Show()
+            ShowForm(key)
+        End Sub
+        Public Sub Hide()
+            HideForm(key)
+        End Sub
+    End Class
+    Private Function ClassicItem(id As String) As ClassicObject
+        Return New ClassicObject(id)
+    End Function
+    Private Sub ClassicUnload(id As String)
+        If id = "MainForm" Then
+            Close()
+        Else
+            HideForm(id)
+        End If
+    End Sub
+
+/*CODE*/

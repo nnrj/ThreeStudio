@@ -449,6 +449,14 @@ internal static class Program
         cpp.Code = "void on_go();\n";
         Check(Languages.FindHandler(cpp,"on_go")?.File == "Events.cpp" && Languages.HandlerOffset(cpp,"on_go") == -1,
             "prefer module definition over a forward declaration");
+        var classic = Project.Create("Classic","vb6",true);
+        classic.Code = "Attribute VB_Name = \"Main\"\r\nOption Explicit\r\nPrivate Sub ON_GO()\r\n" +
+            "    Dim i As Integer ' name.Text\r\n    output.Caption = \"name.Text \"\"As Long\"\"\" & Trim$(Me.NAME.Text)\r\nEnd Sub";
+        string generated = Languages.Generate(classic,Tools.Sdk);
+        Check(Languages.FindHandler(classic,"on_go")?.Offset == classic.Code.IndexOf("ON_GO",StringComparison.Ordinal) &&
+              generated.Contains("Dim i As Short ' name.Text") &&
+              generated.Contains("\"name.Text \"\"As Long\"\"\" & Microsoft.VisualBasic.Trim(ClassicItem(\"name\").Text)") &&
+              classic.Code.Contains("Me.NAME.Text"),"classic VB preserves literals, comments, code and handler mapping");
         var root = Path.GetFullPath(args[0]);
         Directory.CreateDirectory(root);
         CheckAssistant().GetAwaiter().GetResult();

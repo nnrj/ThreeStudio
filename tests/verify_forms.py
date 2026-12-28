@@ -44,6 +44,13 @@ static void on_apply() {
     ShowForm("Done");
 }
 """,
+    "vb6": """
+Private Sub on_apply()
+    If Me.Visible Then output.Caption = Me.entry.Text
+    Unload Me
+    Done.Show
+End Sub
+""",
     "vbnet": """
 Private Sub on_apply()
     If FormVisible("Prefs") Then SetText("output", TextOf("entry"))

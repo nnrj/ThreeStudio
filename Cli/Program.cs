@@ -12,7 +12,7 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.6 · Windows x64
+            ThreeStudio 0.7 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
@@ -36,7 +36,7 @@ try
             three tools | discover
             three json [request.json | -]     One UTF-8 request from file or stdin
             Use --json for structured responses. Logs go to stderr.
-            Languages: cpp, c, rust, asm (MASM x64), python, vbnet, csharp, java
+            Languages: cpp, c, rust, asm (MASM x64), python, vbnet, vb6 (Classic Basic subset), csharp, java
             """);
         return 0;
     }

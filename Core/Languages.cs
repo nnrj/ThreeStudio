@@ -24,6 +24,8 @@ public static class Languages
             "set_text('output', 'Hello, ' + text('name'))", "message('Hello!')"),
         new("vbnet", "VB.NET", "vb", "Private Sub @()\n    %\nEnd Sub\n",
             "SetText(\"output\", \"Hello, \" & TextOf(\"name\"))", "Message(\"Hello!\")"),
+        new("vb6", "VB6 · Classic Basic subset", "bas", "Private Sub @()\n    %\nEnd Sub\n",
+            "output.Caption = \"Hello, \" & name.Text", "MsgBox \"Hello!\""),
         new("csharp", "C#", "cs", "static void @()\n{\n    %\n}\n",
             "SetText(\"output\", \"Hello, \" + TextOf(\"name\"));", "Message(\"Hello!\");"),
         new("java", "Java 22+", "java", "static void @() throws Throwable {\n    %\n}\n",
@@ -41,6 +43,7 @@ public static class Languages
             "cpp" => "#include <string>\n#include \"ThreeUI.h\"\n\n",
             "c" => "#include <stdio.h>\n#include \"ThreeUI.h\"\n\n",
             "asm" => ".data\n    greeting db 'Hello!',0\n    nameId db 'name',0\n    outputId db 'output',0\n.code\n\n",
+            "vb6" => "Option Explicit\n\n",
             _ => ""
         };
         return header + (sample ? l.Pattern.Replace("@", "on_go").Replace("%", l.Hello) : "");
@@ -56,7 +59,7 @@ public static class Languages
         var name = "(?<handler>" + Regex.Escape(handler) + ")";
         string signature = p.Language switch
         {
-            "vbnet" => @"(?i)(?:(?:public|private|friend|shared|static)\s+)*sub\s+" + name + @"\s*\(",
+            "vbnet" or "vb6" => @"(?i)(?:(?:public|private|friend|shared|static)\s+)*sub\s+" + name + @"\s*\(",
             "asm" => name + @"\s+(?i:proc)\b",
             "rust" => @"(?:pub\s+)?fn\s+" + name + @"\s*\(",
             "python" => @"def\s+" + name + @"\s*\(",
@@ -86,7 +89,7 @@ public static class Languages
         if (c.Event == "") throw new InvalidDataException("This component has no default event.");
         file ??= p.FileFor(p.Layouts().First(f => f.Controls.Contains(c)).Id);
         var code = p.ReadCode(file).TrimEnd();
-        if (c.Handler == "") c.Handler = "on_" + c.Id;
+        if (c.Handler == "") c.Handler = p.Language == "vb6" ? c.Id + (c.Event == "change" ? "_Change" : "_Click") : "on_" + c.Id;
         var l = ById(p.Language);
         if (FindHandler(p,c.Handler) == null)
             p.SetCode(file,(code.Length == 0 ? "" : code + "\n\n") + l.Pattern.Replace("@", c.Handler).Replace("%", l.Example));
@@ -94,12 +97,25 @@ public static class Languages
 
     public static string Generate(Project p, string sdk) => GenerateWithLocations(p,sdk).Text;
 
+    public static string Template(string language, string sdk)
+    {
+        ById(language);
+        string template = File.ReadAllText(Path.Combine(sdk, language + ".in"));
+        if (language == "vb6")
+        {
+            var common = File.ReadAllText(Path.Combine(sdk, "vbnet.in"));
+            template = "Imports Microsoft.VisualBasic\n" + common.Replace("/*CODE*/",template);
+        }
+        return template;
+    }
+
     public static GeneratedSource GenerateWithLocations(Project p, string sdk)
     {
-        string template = File.ReadAllText(Path.Combine(sdk, p.Language + ".in"));
+        string template = Template(p.Language,sdk);
         var dispatch = new StringBuilder();
         int index = 0;
-        foreach (var control in p.AllControls())
+        foreach (var form in p.Layouts())
+        foreach (var control in form.Controls)
         {
             int i = index++;
             var name = control.Handler;
@@ -110,6 +126,7 @@ public static class Languages
                 "asm" => $"    cmp ecx, {i}\n    jne next_{i}\n    jmp {name}\nnext_{i}:",
                 "python" => $"    if index == {i}: {name}()",
                 "vbnet" => $"        Case {i}\n            {name}()",
+                "vb6" => $"        Case {i}\n            Dim priorForm{i} As String = ClassicOwner\n            Try\n                ClassicOwner = \"{form.Id}\"\n                {name}()\n            Finally\n                ClassicOwner = priorForm{i}\n            End Try",
                 _ => $"        case {i}: {name}(); break;"
             });
         }

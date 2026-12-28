@@ -773,6 +773,10 @@ void ui_set_value(const char *id, int value) {
     if (k == "ComboBox") SendMessageW(c->window, CB_SETCURSEL, value, 0);
     if (k == "ListBox") SendMessageW(c->window, LB_SETCURSEL, value, 0);
 }
+int ui_enabled(const char *id) {
+    auto c = find(id);
+    return c && enabled(*c);
+}
 void ui_enable(const char *id, int on) {
     auto c = find(id);
     if (!c) return;

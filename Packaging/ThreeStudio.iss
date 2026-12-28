@@ -1,5 +1,5 @@
 #ifndef StudioVersion
-  #define StudioVersion "0.6.0"
+  #define StudioVersion "0.7.0"
 #endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}
@@ -49,6 +49,10 @@ Source: "..\Examples\LineTidy\steps.json"; DestDir: "{app}\Examples\LineTidy"; F
 Source: "..\Examples\ListMaker\project.three"; DestDir: "{app}\Examples\ListMaker"; Flags: onlyifdoesntexist
 Source: "..\Examples\ListMaker\main.rs"; DestDir: "{app}\Examples\ListMaker"; Flags: onlyifdoesntexist
 Source: "..\Examples\ListMaker\steps.json"; DestDir: "{app}\Examples\ListMaker"; Flags: onlyifdoesntexist
+
+Source: "..\Examples\CaseTools\project.three"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
+Source: "..\Examples\CaseTools\main.bas"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
+Source: "..\Examples\CaseTools\steps.json"; DestDir: "{app}\Examples\CaseTools"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\ThreeStudio"; Filename: "{app}\ThreeStudio.exe"

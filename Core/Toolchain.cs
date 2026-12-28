@@ -121,7 +121,8 @@ public static class Tools
         var generated = Languages.GenerateWithLocations(p, sdk);
         string source = p.Language switch
         {
-            "java" => "App.java", "python" => Path.Combine(output, "app.py"), _ => "app." + Languages.ById(p.Language).Extension
+            "java" => "App.java", "python" => Path.Combine(output, "app.py"), "vb6" => "app.vb",
+            _ => "app." + Languages.ById(p.Language).Extension
         };
         bool native = p.Language is "c" or "cpp" or "asm" or "rust";
         // Link outside the published directory. Only the native executable,
@@ -146,7 +147,7 @@ public static class Tools
                 throw new CompilationException(error, locations);
             }
         }
-        await File.WriteAllTextAsync(Path.Combine(work, source), generated.Text, new UTF8Encoding(p.Language is "vbnet" or "csharp"), cancel);
+        await File.WriteAllTextAsync(Path.Combine(work, source), generated.Text, new UTF8Encoding(p.Language is "vbnet" or "vb6" or "csharp"), cancel);
         string start = Path.Combine(sdk, "start.obj"), lib = Path.Combine(sdk, "ThreeUI.lib");
         switch (p.Language)
         {
@@ -174,8 +175,9 @@ public static class Tools
                 File.Copy(Path.Combine(sdk, "JavaHost.exe"), exe);
                 break;
             case "vbnet":
+            case "vb6":
             case "csharp":
-                await Run(p.Language == "vbnet" ? "vbc" : "csc", "/nologo", "/platform:x64", "/target:winexe", "/out:" + exe, source);
+                await Run(p.Language == "csharp" ? "csc" : "vbc", "/nologo", "/platform:x64", "/target:winexe", "/out:" + exe, source);
                 break;
         }
         string runtime = native ? exe : Path.Combine(output, "ThreeUI.dll");

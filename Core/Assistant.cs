@@ -22,7 +22,7 @@ public static class Assistant
         string context = JsonSerializer.Serialize(new
         {
             registry = Operations.Discover(), project, code = project.Code, moduleCode = project.ModuleCode(),
-            hostTemplate = File.ReadAllText(Path.Combine(Tools.Sdk,project.Language+".in")),
+            hostTemplate = Languages.Template(project.Language,Tools.Sdk),
             api = File.ReadAllText(Path.Combine(Tools.Sdk,"ThreeUI.h")), handler = language.Pattern
         }, Wire.Compact);
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);

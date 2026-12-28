@@ -43,7 +43,7 @@ public sealed class GeneratedSource
             int newlines = code.AsSpan().Count('\n');
             sections.Add(new(file,line,newlines+1));
             line += newlines;
-            output.Append(code);
+            output.Append(p.Language == "vb6" ? ClassicBasic.Translate(p,file,code) : code);
         }
         output.Append(template.AsSpan(pos+marker.Length));
         Text = output.ToString();

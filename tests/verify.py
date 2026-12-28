@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Keep native test windows offscreen and prevent them from taking keyboard focus.
 os.environ["THREESTUDIO_UI_TEST"] = "1"
 CLI = ROOT / "dist" / "three.exe"
-LANGUAGES = ("cpp", "rust", "asm", "python", "java", "c", "vbnet", "csharp")
+LANGUAGES = ("cpp", "rust", "asm", "python", "java", "c", "vbnet", "vb6", "csharp")
 user = ct.WinDLL("user32", use_last_error=True)
 user.FindWindowW.argtypes = [win.LPCWSTR, win.LPCWSTR]
 user.FindWindowW.restype = win.HWND

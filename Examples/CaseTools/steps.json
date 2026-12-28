@@ -1,0 +1,15 @@
+[
+  {"op":"expect","id":"upper","properties":{"enabled":false}},
+  {"op":"setText","id":"source","text":"  Hello 世界 🌐  "},
+  {"op":"expect","id":"lower","properties":{"enabled":true}},
+  {"op":"click","id":"upper"},
+  {"op":"expect","id":"result","properties":{"text":"HELLO 世界 🌐"}},
+  {"op":"expect","id":"status","properties":{"text":"已转为大写"}},
+  {"op":"click","id":"trimSpaces"},
+  {"op":"expect","id":"trimSpaces","properties":{"value":0}},
+  {"op":"click","id":"lower"},
+  {"op":"expect","id":"result","properties":{"text":"  hello 世界 🌐  "}},
+  {"op":"setText","id":"source","text":""},
+  {"op":"expect","id":"result","properties":{"text":""}},
+  {"op":"expect","id":"upper","properties":{"enabled":false}}
+]

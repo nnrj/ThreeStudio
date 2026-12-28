@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Studio/ThreeStudio.csproj" />
-    <Content Include="../../Native/ThreeUI.h;../../Sdk/rust.in;../../build/sdk/ThreeUI.lib" Link="sdk/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Native/ThreeUI.h;../../Sdk/*.in;../../build/sdk/ThreeUI.lib" Link="sdk/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
