@@ -73,4 +73,4 @@ Dans **Paramètres**, indiquez l’URL complète de Chat Completions, le modèle
 
 ---
 
-[Tous les guides](../README.md) · [Votre premier outil](./README.md) · **Ligne de commande et IA** · [Compilation et distribution](./publishing.md)
+[Tous les guides](../README.md) · [Votre premier outil](./README.md) · **Ligne de commande et IA** · [Compilation et distribution](./publishing.md) · [Plusieurs fenêtres](./forms.md) · [Disposition des composants](./layout.md)

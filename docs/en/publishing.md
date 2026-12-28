@@ -51,4 +51,4 @@ The `dist` folder contains the IDE, CLI, SDK, documentation and example. Keep yo
 
 ---
 
-[All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · **Building and publishing**
+[All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · **Building and publishing** · [Multiple forms](./forms.md) · [Control layout](./layout.md)

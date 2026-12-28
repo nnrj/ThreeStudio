@@ -18,15 +18,21 @@ RELEASE = f"ThreeStudio-{VERSION}-x64"
 
 def check_docs(archive):
     documents = {"README.md", "README.zh.md", "docs/README.md"}
-    example = None
+    example = layout_example = None
     for locale in ("en", "zh-Hans", "zh-Hant", "ja", "fr", "ru"):
-        for page in ("README.md", "automation.md", "publishing.md", "forms.md"):
+        for page in ("README.md", "automation.md", "publishing.md", "forms.md", "layout.md"):
             documents.add(f"docs/{locale}/{page}")
         guide = archive.read(f"docs/{locale}/forms.md").decode("utf-8")
         steps = json.loads(guide.split("```json", 1)[1].split("```", 1)[0])
         if example is None:
             example = steps
         assert steps == example, locale
+        guide = archive.read(f"docs/{locale}/layout.md").decode("utf-8")
+        script = guide.split("```powershell", 1)[1].split("```", 1)[0].strip()
+        edits = json.loads(guide.split("```json", 1)[1].split("```", 1)[0])
+        if layout_example is None:
+            layout_example = script, edits
+        assert (script, edits) == layout_example, locale
     assert archive.read("LICENSE") == (ROOT / "LICENSE").read_bytes()
     paths = set(archive.namelist())
     assert documents <= paths, documents - paths
@@ -40,7 +46,7 @@ def check_docs(archive):
             assert target in paths, (path, link)
             assert (ROOT / target).is_file(), target
     print("License, six language guides and offline Markdown links OK")
-    return example
+    return example, layout_example
 
 def check_studio(app):
     user = ct.WinDLL("user32", use_last_error=True)
@@ -85,7 +91,7 @@ def verify():
         target = Path(tmp)
         with zipfile.ZipFile(DIST / (RELEASE + ".zip")) as archive:
             assert archive.testzip() is None
-            steps = check_docs(archive)
+            steps, (script, edits) = check_docs(archive)
             for item in archive.namelist():
                 assert "out" not in Path(item).parts
                 assert archive.read(item) == (DIST / item).read_bytes()
@@ -103,6 +109,22 @@ def verify():
                                     capture_output=True, cwd=target, encoding="utf-8")
             assert result.returncode == 0, result
             return json.loads(result.stdout)["result"]
+
+        # Replay only the documented CLI arguments, without executing shell code.
+        layout = target / "LayoutDemo"
+        for line in script.splitlines()[1:-1]:
+            cli, command, placeholder, *args = line.split()
+            assert cli == r".\three.exe" and placeholder == "$p" and command in ("new", "add", "arrange", "anchor")
+            run_cli(command, layout, *(arg.strip('"') for arg in args))
+        buttons = run_cli("inspect", layout)["project"]["controls"]
+        assert [(b["x"],b["y"],b["anchorY"]) for b in buttons] == [(x,316,"bottom") for x in (24,236,448)]
+        request = dict(op="project.check",project=str(layout),args=dict(commands=edits))
+        (layout / "check.json").write_text(json.dumps(request), encoding="utf-8")
+        preview = run_cli("json",layout / "check.json")["candidate"]["controls"]
+        assert all(b["y"] == 308 for b in preview)
+        assert [b.get("anchorX") for b in preview] == [None,"center","right"]
+        assert run_cli("inspect", layout)["project"]["controls"] == buttons
+        print("Layout tutorial CLI and JSON example OK")
 
         hello = target / "HelloForms"
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")

@@ -109,9 +109,17 @@ def verify(folder):
     assert "targetForm" not in more["project"]["controls"][-3]
     assert more["project"]["controls"][-2]["id"] == "oneCopy2"
     cli("remove",folder,"--ids","oneCopy2,twoCopy2","--json")
+    transfer = cli("move",folder,"--ids","oneCopy,twoCopy","--form","MainForm","--x",8,"--y",160,"--json")["project"]
+    assert [w["id"] for w in transfer["forms"][0]["controls"]] == ["back"]
+    first,second = transfer["controls"][-2:]
+    assert (first["id"],first["x"],second["id"],second["y"]) == ("oneCopy",8,"twoCopy",160)
+    assert second["anchorY"] == "bottom" and second["x"]-first["x"] == moved[1]["x"]
     before = cli("inspect",folder,"--json")
     for bad in [edit("layout.arrange",ids=ids[:2],action="spaceX"), edit("layout.arrange",ids=ids,action="spaceY"),
                 edit("layout.move",ids=["one","one"],dx=4), edit("layout.remove",ids=["one","back"]),
+                edit("layout.move",ids=["one","two"],form="More",x=499,y=10),
+                edit("layout.move",ids=["back"],form="MainForm",dx=40),
+                edit("layout.remove",ids=["one"],id="two"),edit("layout.copy",ids=ids,x=10),
                 edit("layout.anchor",ids=ids,anchorX="bottom"),edit("layout.copy",ids=ids,x=400,y=20)]:
         batch(edit("form.set",title="rollback"),bad,fail=True)
     assert cli("inspect",folder,"--json") == before

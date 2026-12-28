@@ -6,6 +6,7 @@
     <ApplicationIcon>../build/studio.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WindowChecks" />
     <ProjectReference Include="../Core/ThreeCore.csproj" />
     <Resource Include="../build/studio.ico" Link="studio.ico" />
     <EmbeddedResource Include="Languages.txt" />

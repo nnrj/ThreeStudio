@@ -73,4 +73,4 @@ Set-Location $HOME
 
 ---
 
-[ガイド一覧](../README.md) · [最初のツールを作る](./README.md) · **CLI と AI による自動化** · [ビルドと配布](./publishing.md)
+[ガイド一覧](../README.md) · [最初のツールを作る](./README.md) · **CLI と AI による自動化** · [ビルドと配布](./publishing.md) · [複数のフォーム](./forms.md) · [コントロールの配置](./layout.md)

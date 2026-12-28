@@ -72,4 +72,4 @@ JSON 客户端可以调用 `module.add`、`module.remove` 和 `event.bind`。用
 
 ---
 
-[文档索引](../README.md) · [第一个小工具](./README.md) · [命令行与 AI 自动化](./automation.md) · [编译与发布](./publishing.md) · **多窗体**
+[文档索引](../README.md) · [第一个小工具](./README.md) · [命令行与 AI 自动化](./automation.md) · [编译与发布](./publishing.md) · **多窗体** · [控件布局](./layout.md)

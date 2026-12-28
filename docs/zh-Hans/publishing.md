@@ -51,4 +51,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ---
 
-[文档索引](../README.md) · [第一个小工具](./README.md) · [命令行与 AI 自动化](./automation.md) · **编译与发布**
+[文档索引](../README.md) · [第一个小工具](./README.md) · [命令行与 AI 自动化](./automation.md) · **编译与发布** · [多窗体](./forms.md) · [控件布局](./layout.md)

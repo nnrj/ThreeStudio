@@ -72,4 +72,4 @@ JSON 用戶端可以呼叫 `module.add`、`module.remove` 和 `event.bind`。用
 
 ---
 
-[文件索引](../README.md) · [第一個小工具](./README.md) · [命令列與 AI 自動化](./automation.md) · [編譯與發佈](./publishing.md) · **多表單**
+[文件索引](../README.md) · [第一個小工具](./README.md) · [命令列與 AI 自動化](./automation.md) · [編譯與發佈](./publishing.md) · **多表單** · [控制項配置](./layout.md)

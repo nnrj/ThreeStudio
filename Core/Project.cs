@@ -151,8 +151,8 @@ public sealed partial class Project : IFormLayout
                 new() { Kind = "Label", Id = "title", Text = "Hello, ThreeStudio", X = 36, Y = 32, Width = 300, Height = 36 },
                 new() { Kind = "Separator", Id = "line", X = 36, Y = 80, Width = 508, Height = 4, StretchX = true },
                 new() { Kind = "Label", Id = "prompt", Text = "Your name", X = 36, Y = 104, Width = 220, Height = 28 },
-                new() { Kind = "TextBox", Id = "name", Text = "World", X = 36, Y = 140, Width = 344, Height = 36 },
-                new() { Kind = "Button", Id = "go", Text = "Say hello", X = 396, Y = 140, Width = 148, Height = 36, Handler = "on_go" },
+                new() { Kind = "TextBox", Id = "name", Text = "World", X = 36, Y = 140, Width = 344, Height = 36, AnchorX = "stretch" },
+                new() { Kind = "Button", Id = "go", Text = "Say hello", X = 396, Y = 140, Width = 148, Height = 36, AnchorX = "right", Handler = "on_go" },
                 new() { Kind = "Label", Id = "output", Text = "…", X = 36, Y = 204, Width = 508, Height = 40, StretchX = true }
             ];
             p.Height = 284;
@@ -168,7 +168,7 @@ public sealed partial class Project : IFormLayout
                 p.Forms = [
                     new() { Id = "ResultForm", Title = "Result", Width = 420, Height = 148, Controls = [
                         output, new() { Kind = "Button", Id = "back", Text = "Back", X = 24, Y = 86,
-                                         Width = 128, Height = 36, TargetForm = Hide }
+                                         Width = 128, Height = 36, AnchorY = "bottom", TargetForm = Hide }
                     ] }
                 ];
             }

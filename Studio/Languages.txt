@@ -34,8 +34,15 @@ Items|Items (separate with ｜)|选项（用半角竖线分隔）|項目（以�
 ModelPath|OBJ path · blank for cube|OBJ 相对路径 · 留空显示立方体|OBJ 相對路徑 · 留空顯示立方體|OBJ パス · 空欄で立方体|OBJ relatif · vide pour un cube|Путь OBJ · пусто для куба
 Value|Value|数值|數值|値|Valeur|Значение
 Enabled|Enabled|启用|啟用|有効|Activé|Активен
-StretchX|Stretch horizontally|随窗口横向拉伸|隨視窗水平延伸|横方向に伸縮|Étirement horizontal|Растянуть по ширине
-StretchY|Stretch vertically|随窗口纵向拉伸|隨視窗垂直延伸|縦方向に伸縮|Étirement vertical|Растянуть по высоте
+Anchors|Resize anchors|窗口缩放锚定|視窗縮放錨定|サイズ変更時の配置|Ancrage à la fenêtre|Привязка к окну
+AnchorTip|Position or stretch controls as the window resizes.|窗口大小变化时，保持边距、居中偏移或随窗口拉伸。|視窗大小改變時，保留邊距、相對中心的位置或隨視窗伸縮。|ウィンドウのサイズ変更に合わせて位置や大きさを調整します。|Déplacer ou étirer les composants au redimensionnement.|Как перемещать или растягивать элементы при изменении размера окна.
+Anchor_left|Left|靠左|靠左|左寄せ|Gauche|Слева
+Anchor_center|Center|居中|置中|中央|Centre|По центру
+Anchor_right|Right|靠右|靠右|右寄せ|Droite|Справа
+Anchor_top|Top|靠上|靠上|上寄せ|Haut|Сверху
+Anchor_bottom|Bottom|靠下|靠下|下寄せ|Bas|Снизу
+Anchor_stretch|Stretch|拉伸|伸縮|伸縮|Étirer|Растянуть
+Mixed|Mixed|多种设置|多種設定|混在|Mixte|Разные
 Event|Event|事件|事件|イベント|Événement|Событие
 click|Click|单击|按一下|クリック|Clic|Нажатие
 change|Change|值变化|值變更|変更|Modification|Изменение
@@ -68,8 +75,10 @@ Saved|Saved|已保存|已儲存|保存済み|Enregistré|Сохранено
 Unsaved|Unsaved|未保存|尚未儲存|未保存|Non enregistré|Не сохранено
 Done|Complete|已完成|已完成|完了|Terminé|Готово
 Error|Error|错误|錯誤|エラー|Erreur|Ошибка
-Tip|Drag a control onto the form. Double-click it to edit its event.|将控件拖入窗体，双击控件编写事件。|將控制項拖入表單，按兩下編寫事件。|部品をドラッグし、ダブルクリックでイベントを編集。|Glissez un composant puis double-cliquez pour éditer son événement.|Перетащите элемент на форму. Двойной щелчок открывает обработчик.
-Grid|Snap to grid|吸附网格|貼齊格線|グリッドに合わせる|Aligner sur la grille|Привязка к сетке
+Tip|Double-click a control to edit its event. Drag on the form or Ctrl+click to select multiple controls.|双击控件编写事件。在空白处拖动框选，或按住 Ctrl 逐个选择控件，再到右侧调整布局。|按兩下控制項編寫事件。拖曳空白處框選，或按住 Ctrl 逐一選取控制項，再到右側調整版面。|ダブルクリックでイベントを編集します。空白をドラッグするか Ctrl を押しながらクリックして複数選択します。|Double-cliquez pour éditer un événement. Tracez un cadre ou utilisez Ctrl+clic pour sélectionner plusieurs composants.|Дважды щёлкните элемент для редактирования события. Для выбора нескольких элементов растяните рамку или щёлкайте с Ctrl.
+Guides|Smart guides|智能对齐|智慧對齊|ガイド|Repères|Направляющие
+GuidesTip|Snap to edges and centers. Hold Alt to bypass guides and grid.|拖动时吸附边缘和中心。按住 Alt 可暂时关闭智能对齐和网格吸附。|拖曳時貼齊邊緣和中心。按住 Alt 可暫時停用智慧對齊和格線吸附。|端と中心に揃えます。Alt を押すとガイドとグリッドへの吸着が一時的に無効になります。|Aligner sur les bords et les centres. Maintenez Alt pour ignorer les repères et la grille.|Привязка к краям и центрам. Удерживайте Alt, чтобы временно отключить направляющие и сетку.
+Grid|Snap to grid|吸附网格|貼齊格線|グリッド|Grille|Сетка
 Folder|Open output folder|打开输出目录|開啟輸出資料夾|出力先を開く|Ouvrir le dossier|Открыть папку
 CodeTip|Default events · double-click a component to create a handler|默认事件 · 双击设计器中的控件可生成处理函数|預設事件 · 按兩下控制項可產生處理函式|コントロールをダブルクリックしてイベントを作成|Double-cliquez sur un composant pour créer son gestionnaire|Дважды щёлкните по элементу для создания обработчика
 AITip|Send this form and event code to the configured model for a proposed edit.|将窗体与事件源码发给已配置的模型，生成可审阅的修改方案。|將表單與事件原始碼傳送至設定的模型以產生修改提案。|フォームとコードを設定済みのモデルに送り、変更案を作成します。|Envoyer le formulaire et le code au modèle pour obtenir une proposition.|Отправить форму и код настроенной модели для подготовки изменений.
@@ -119,6 +128,35 @@ AfterEvent|After|执行后|執行後|実行後|Après|После
 Visible|Visible|显示|顯示|表示中|Visible|Открыта
 Hidden|Hidden|隐藏|隱藏|非表示|Masquée|Скрыта
 Disabled|Disabled|禁用|停用|無効|Désactivé|Отключён
+SelectAll|Select all controls|全选控件|全選控制項|すべてのコントロールを選択|Tout sélectionner|Выбрать все элементы
+Cut|Cut|剪切|剪下|切り取り|Couper|Вырезать
+Copy|Copy|复制|複製|コピー|Copier|Копировать
+Paste|Paste|粘贴|貼上|貼り付け|Coller|Вставить
+Duplicate|Duplicate|创建副本|建立副本|複製|Dupliquer|Дублировать
+SelectedCount|{0} selected|已选 {0} 个控件|已選取 {0} 個控制項|{0} 個選択中|Sélection de {0} éléments|Выбрано {0}
+Reference|Reference control|参考控件|參考控制項|基準コントロール|Composant de référence|Основной элемент
+ReferenceTip|Align or match the size of other controls to this one.|其他控件以它为基准对齐或统一尺寸。|其他控制項會依此對齊或調整大小。|他のコントロールの位置とサイズをこれに合わせます。|Aligner les autres composants ou adapter leur taille à celui-ci.|Выравнивать остальные элементы по нему или копировать его размеры.
+Align|Align edges and centers|对齐|對齊|位置揃え|Alignement|Выравнивание
+Distribute|Equal spacing|等距分布|等距分佈|等間隔|Espacement égal|Равные интервалы
+MatchSize|Match size|统一尺寸|統一尺寸|サイズを揃える|Même taille|Одинаковый размер
+CenterForm|Center on form|在窗体内居中|在表單中置中|フォーム内で中央揃え|Centrer dans la fenêtre|По центру формы
+Horizontal|Horizontal|水平|水平|水平|Horizontal|По ширине
+Vertical|Vertical|垂直|垂直|垂直|Vertical|По высоте
+Both|Both|宽高|寬高|両方|Les deux|Оба
+Layout_left|Align left|左对齐|靠左對齊|左揃え|Aligner à gauche|По левому краю
+Layout_centerX|Align horizontal centers|水平中心对齐|水平置中對齊|左右中央揃え|Aligner les centres horizontalement|По центру по горизонтали
+Layout_right|Align right|右对齐|靠右對齊|右揃え|Aligner à droite|По правому краю
+Layout_top|Align top|顶端对齐|頂端對齊|上揃え|Aligner en haut|По верхнему краю
+Layout_centerY|Align vertical centers|垂直中心对齐|垂直置中對齊|上下中央揃え|Aligner les centres verticalement|По центру по вертикали
+Layout_bottom|Align bottom|底端对齐|底端對齊|下揃え|Aligner en bas|По нижнему краю
+Layout_spaceX|Equal horizontal gaps|水平等距|水平等距|横方向に等間隔|Espacer horizontalement|Равные интервалы по горизонтали
+Layout_spaceY|Equal vertical gaps|垂直等距|垂直等距|縦方向に等間隔|Espacer verticalement|Равные интервалы по вертикали
+Layout_width|Match width|统一宽度|統一寬度|幅を揃える|Même largeur|Одинаковая ширина
+Layout_height|Match height|统一高度|統一高度|高さを揃える|Même hauteur|Одинаковая высота
+Layout_size|Match width and height|统一宽度和高度|統一寬度與高度|幅と高さを揃える|Même largeur et hauteur|Одинаковая ширина и высота
+Layout_formCenterX|Center selection horizontally|在窗体内水平居中|在表單內水平置中|選択範囲を左右中央に移動|Centrer la sélection horizontalement|По центру формы по горизонтали
+Layout_formCenterY|Center selection vertically|在窗体内垂直居中|在表單內垂直置中|選択範囲を上下中央に移動|Centrer la sélection verticalement|По центру формы по вертикали
+LayoutSpace|Not enough room. Enlarge the form or move the controls farther apart.|空间不足，请增大窗体或拉开控件之间的距离。|空間不足，請放大表單或拉開控制項之間的距離。|空きが足りません。フォームを広げるか、間隔を空けてください。|Espace insuffisant. Agrandissez la fenêtre ou écartez les composants.|Недостаточно места. Увеличьте форму или расстояние между элементами.
 AddModule|Add module|添加模块|新增模組|モジュール追加|Ajouter un module|Добавить модуль
 ModuleFile|File name|文件名|檔名|ファイル名|Nom du fichier|Имя файла
 ModuleFor|New handlers for|为此窗体生成新事件|為此表單產生新事件|新規イベントの対象|Nouveaux événements de|Новые обработчики для формы

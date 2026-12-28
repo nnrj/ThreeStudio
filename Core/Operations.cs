@@ -21,7 +21,7 @@ public static class Operations
             ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm? }",
             ["component.remove"] = "id",
             ["layout.arrange"] = "ids[], action (see layout.actions, first ID is the alignment and size reference)",
-            ["layout.move"] = "ids[], dx?, dy? (translate together within the form)",
+            ["layout.move"] = "ids[], dx? and/or dy? (translate), or form, x? and y? (transfer to another form, keep IDs)",
             ["layout.copy"] = "ids[], form? (destination, default same form), x? and y? (absolute top left, default offset)",
             ["layout.remove"] = "ids[] (remove controls, keep event code)",
             ["layout.anchor"] = "ids[], anchorX? and/or anchorY?",
@@ -156,24 +156,46 @@ public static class Operations
             ?? throw new InvalidDataException("Missing control IDs.");
         var (form,items) = ControlLayout.Group(p,ids);
         int? Number(string key) => args[key]?.GetValue<int>();
+        void Allow(params string[] keys)
+        {
+            foreach (var (key,value) in args)
+                if (value == null || (key != "ids" && !keys.Contains(key)))
+                    throw new InvalidDataException($"Invalid argument for {op}: {key}");
+        }
+        void RemoveGroup()
+        {
+            var chosen = items.ToHashSet();
+            form.Controls.RemoveAll(chosen.Contains);
+        }
         switch (op)
         {
             case "layout.arrange":
+                Allow("action");
                 ControlLayout.Arrange(form,items,String(args,"action"));
                 break;
-            case "layout.move":
+            case "layout.move" when !args.ContainsKey("form"):
+                Allow("dx","dy");
                 if (args["dx"] == null && args["dy"] == null) throw new InvalidDataException("Expected dx or dy.");
                 ControlLayout.Move(form,items,Number("dx") ?? 0,Number("dy") ?? 0);
                 break;
+            case "layout.move":
             case "layout.copy":
+                Allow("form","x","y");
                 var destination = args["form"] == null ? form : p.Form(String(args,"form"));
-                ControlLayout.Paste(p,destination,items,x:Number("x"),y:Number("y"));
+                bool cut = op == "layout.move";
+                if (cut)
+                {
+                    if (destination == form) throw new InvalidDataException("Use dx or dy to move within the same form.");
+                    RemoveGroup();
+                }
+                ControlLayout.Paste(p,destination,items,cut,Number("x"),Number("y"));
                 break;
             case "layout.remove":
-                var chosen = items.ToHashSet();
-                form.Controls.RemoveAll(chosen.Contains);
+                Allow();
+                RemoveGroup();
                 break;
             case "layout.anchor":
+                Allow("anchorX","anchorY");
                 string? x = args["anchorX"]?.GetValue<string>(), y = args["anchorY"]?.GetValue<string>();
                 if (x == null && y == null) throw new InvalidDataException("Expected anchorX or anchorY.");
                 foreach (var c in items) c.SetAnchors(x,y);

@@ -40,4 +40,4 @@ Vérifiez que `result.passed` vaut `true`. Le test saisit deux lignes, vérifie 
 
 ---
 
-[Tous les guides](../README.md) · **Votre premier outil** · [Ligne de commande et IA](./automation.md) · [Compilation et distribution](./publishing.md) · [Plusieurs fenêtres](./forms.md)
+[Tous les guides](../README.md) · **Votre premier outil** · [Ligne de commande et IA](./automation.md) · [Compilation et distribution](./publishing.md) · [Plusieurs fenêtres](./forms.md) · [Disposition des composants](./layout.md)

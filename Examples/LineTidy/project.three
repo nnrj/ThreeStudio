@@ -27,9 +27,9 @@
         { "kind": "CheckBox", "id": "skipBlank", "text": "移除空行", "x": 28, "y": 64, "width": 310, "height": 28, "value": 1, "handler": "on_clean" },
         { "kind": "CheckBox", "id": "unique", "text": "合并重复行，保留首次出现的行", "x": 28, "y": 104, "width": 310, "height": 28, "value": 1, "handler": "on_clean" },
         { "kind": "CheckBox", "id": "sortLines", "text": "按 Unicode 顺序升序排列", "x": 28, "y": 144, "width": 310, "height": 28, "handler": "on_clean" },
-        { "kind": "Separator", "id": "divider", "x": 28, "y": 192, "width": 324, "height": 4, "stretchX": true },
-        { "kind": "Button", "id": "resetOptions", "text": "恢复默认", "x": 28, "y": 216, "width": 120, "height": 38, "handler": "on_defaults" },
-        { "kind": "Button", "id": "accept", "text": "完成", "x": 232, "y": 216, "width": 120, "height": 38, "handler": "on_clean", "targetForm": "@hide" }
+        { "kind": "Separator", "id": "divider", "x": 28, "y": 192, "width": 324, "height": 4, "anchorX": "stretch", "anchorY": "bottom" },
+        { "kind": "Button", "id": "resetOptions", "text": "恢复默认", "x": 28, "y": 216, "width": 120, "height": 38, "anchorY": "bottom", "handler": "on_defaults" },
+        { "kind": "Button", "id": "accept", "text": "完成", "x": 232, "y": 216, "width": 120, "height": 38, "anchorX": "right", "anchorY": "bottom", "handler": "on_clean", "targetForm": "@hide" }
       ]
     }
   ]

@@ -21,6 +21,7 @@ try
             three set <directory> --id go --text "Go"
             three arrange <directory> --ids one,two,three --action left
             three move <directory> --ids one,two --dx 8 --dy -4
+            three move <directory> --ids one,two --form Options [--x 24 --y 16]
             three copy <directory> --ids one,two [--form Options] [--x 24 --y 16]
             three anchor <directory> --ids one,two [--anchorX right] [--anchorY bottom]
             three remove <directory> --ids one,two

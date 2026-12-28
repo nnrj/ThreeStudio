@@ -51,4 +51,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ---
 
-[Все руководства](../README.md) · [Первое приложение](./README.md) · [Командная строка и ИИ](./automation.md) · **Сборка и распространение**
+[Все руководства](../README.md) · [Первое приложение](./README.md) · [Командная строка и ИИ](./automation.md) · **Сборка и распространение** · [Несколько форм](./forms.md) · [Расположение элементов](./layout.md)

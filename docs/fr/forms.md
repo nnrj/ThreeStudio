@@ -72,4 +72,4 @@ L’interface JSON propose `module.add`, `module.remove` et `event.bind`. Indiqu
 
 ---
 
-[Tous les guides](../README.md) · [Votre premier outil](./README.md) · [Ligne de commande et IA](./automation.md) · [Compilation et distribution](./publishing.md) · **Plusieurs fenêtres**
+[Tous les guides](../README.md) · [Votre premier outil](./README.md) · [Ligne de commande et IA](./automation.md) · [Compilation et distribution](./publishing.md) · **Plusieurs fenêtres** · [Disposition des composants](./layout.md)

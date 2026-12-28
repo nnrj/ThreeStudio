@@ -40,4 +40,4 @@ Copy-Item -LiteralPath .\Examples\TextMeter -Destination "$HOME\TextMeter" -Recu
 
 ---
 
-[文档索引](../README.md) · **第一个小工具** · [命令行与 AI 自动化](./automation.md) · [编译与发布](./publishing.md) · [多窗体](./forms.md)
+[文档索引](../README.md) · **第一个小工具** · [命令行与 AI 自动化](./automation.md) · [编译与发布](./publishing.md) · [多窗体](./forms.md) · [控件布局](./layout.md)

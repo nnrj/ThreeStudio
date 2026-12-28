@@ -40,4 +40,4 @@ Look for `result.passed` set to `true`. The test enters two lines, checks the co
 
 ---
 
-[All guides](../README.md) · **Your first tool** · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · [Multiple forms](./forms.md)
+[All guides](../README.md) · **Your first tool** · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · [Multiple forms](./forms.md) · [Control layout](./layout.md)

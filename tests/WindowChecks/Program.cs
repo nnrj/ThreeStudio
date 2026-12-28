@@ -33,6 +33,147 @@ internal static class Program
 
     static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+    static void CheckLayout(MainWindow window, string root, string lang)
+    {
+        bool zh = lang == "zh-Hans";
+        var dir = Path.Combine(root,Guid.NewGuid().ToString("N"));
+        var p = Project.Create("Notes","rust",false);
+        p.Title = zh ? "Notes  ·  文字便笺" : "Notes";
+        p.Height = 280;
+        p.Controls = [
+            new() { Id="heading", Kind="Label", X=32, Y=16, Width=400, Height=30, Text=zh?"今日备忘":"Today" },
+            new() { Id="note", Kind="TextArea", X=32, Y=54, Width=512, Height=140,
+                Text=zh?"记录想法，整理待办事项。":"Capture ideas and tasks.", StretchX=true, StretchY=true },
+            new() { Id="save", X=32,Y=216, Width=112,Height=36, Text=zh?"保存":"Save" },
+            new() { Id="clear", X=168,Y=208, Width=96,Height=30, Text=zh?"清空":"Clear" },
+            new() { Id="more", X=432,Y=216, Width=112,Height=36, Text=zh?"选项…":"Options…", TargetForm="Options" }
+        ];
+        p.Forms = [new() { Id="Options", Title="Options", Width=544, Height=200 }];
+        ProjectStore.Save(dir,p,null);
+        window.OpenProject(dir);
+        T Find<T>(string key) => (T)window.FindName(key);
+        var art = Find<Canvas>("Artboard");
+        var inspector = Find<StackPanel>("Inspector");
+        var toolbar = Find<WrapPanel>("Toolbar").Children.OfType<Button>().ToArray();
+        var formTabs = Find<StackPanel>("FormTabs");
+        void Tool(string key) => Click(Find<StackPanel>("LayoutTools").Children.OfType<Button>().Single(b => Equals(b.Tag,key)));
+        void Context(string key) => art.ContextMenu.Items.OfType<MenuItem>().Single(m => Equals(m.Tag,key))
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Button Arrange(string key) => inspector.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Button>())
+            .Single(b => Equals(b.Tag,key));
+        ComboBox Reference() => inspector.Children.OfType<ComboBox>().Single(c => c.Name == "Reference");
+        ComboBox Axis(string key) => inspector.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<StackPanel>())
+            .SelectMany(p => p.Children.OfType<ComboBox>()).Single(b => b.Name == key);
+        Project Current() => Wire.Parse(Find<TextBox>("Description").Text);
+        void Apply() => Click(inspector.Children.OfType<Button>().First());
+        void Select(string id)
+        {
+            window.StartWidget(id,new Point(20,20),false,false);
+            window.EndDrag();
+        }
+
+        Select("clear");
+        Context("Layout_formCenterX");
+        Check(Current().Find("clear") is { X:242,Y:208 }, "center one button from context menu");
+        Click(toolbar[4]);
+        window.StartWidget("clear",new Point(180,220),false,false);
+        window.DragTo(new Point(255,229));
+        Check(art.Children.OfType<System.Windows.Shapes.Line>().Count(l => l.Visibility == Visibility.Visible) == 2,
+            "center of form and top of neighboring button");
+        if (zh) Render(window,Path.Combine(root,"guides.png"));
+        window.EndDrag();
+        var aligned = Current().Find("clear");
+        Check(art.Children.Count == 5 && aligned is { X:242, Y:216 },
+            $"snap and release guides: {art.Children.Count} visuals, clear = ({aligned.X}, {aligned.Y})");
+        Click(toolbar[4]);
+        var guides = Find<CheckBox>("Guides");
+        foreach (bool enabled in new[] { false,true })
+        {
+            guides.IsChecked = enabled;
+            window.StartWidget("clear",new Point(180,220),false,false);
+            window.DragTo(new Point(212,68));
+            window.EndDrag();
+            Check(Current().Find("clear").Y == (enabled ? 54 : 56),"off-grid alignment takes priority");
+            Click(toolbar[4]);
+        }
+        window.StartWidget("clear",new Point(264,238),false,false,resize:true);
+        window.DragTo(new Point(264,251));
+        window.EndDrag();
+        Check(Current().Find("clear") is { Width:96,Height:44 }, "align resize handle with adjacent bottom edge");
+        Click(toolbar[4]);
+        window.StartMarquee(new Point(554,268),false);
+        window.DragTo(new Point(13,202));
+        if (zh) Render(window,Path.Combine(root,"marquee.png"));
+        window.EndDrag();
+        Check(Reference().Items.Count == 3 && Equals(Reference().SelectedItem,"save"),"reverse marquee");
+        window.StartWidget("clear",new Point(),true,false);
+        Check(Reference().Items.Count == 2 && !Arrange("spaceX").IsEnabled,"toggle selection");
+        window.StartWidget("clear",new Point(),true,false);
+        Click(Arrange("size"));
+        Click(Arrange("top"));
+        Click(Arrange("spaceX"));
+        Check(Current().Find("clear") is { X:232,Y:216,Width:112,Height:36 },"align size and equal spacing");
+        Click(toolbar[4]);
+        Check(Current().Find("clear").X == 168 && Reference().Items.Count == 3,"undo group operation");
+        Click(toolbar[5]);
+        Axis("anchorY").SelectedIndex = 2;
+        Apply();
+        Check(Current().Controls.Skip(2).All(c => c.AnchorY == "bottom"), "group anchors");
+        if (zh || lang == "ru") Render(window,Path.Combine(root,"arrange-"+lang+".png"));
+        Reference().SelectedIndex = 1;
+        window.Dispatcher.Invoke(() => {},DispatcherPriority.ApplicationIdle);
+        Check(Equals(Reference().SelectedItem,"more"),"change reference control");
+        var before = Wire.Describe(Current());
+        window.StartWidget("clear",new Point(250,230),false,false);
+        window.DragTo(new Point(275,240));
+        window.CancelDrag();
+        Check(before == Wire.Describe(Current()),"cancel group drag");
+        window.StartWidget("clear",new Point(250,230),false,false);
+        window.DragTo(new Point(500,600));
+        window.EndDrag();
+        Check(Current().Find("save") is { X:68,Y:244 } && Current().Find("more") is { X:468,Y:244 },
+            "drag group to edge without collapsing spacing");
+        Click(toolbar[4]);
+        Check(before == Wire.Describe(Current()),"undo group drag");
+        Tool("Duplicate");
+        Check(art.Children.Count == 8 && Reference().Items.Count == 3 && Current().Find("moreCopy").TargetForm == "Options",
+            "duplicate group");
+        Click(toolbar[4]);
+        Tool("Copy");
+        Click((Button)formTabs.Children[1]);
+        Tool("Paste");
+        var pasted = Current().Form("Options").Controls;
+        Check(pasted.Count == 3 && pasted.All(c => c.Y == 164 && c.TargetForm == null),"paste in smaller form");
+        Tool("Paste");
+        Check(art.Children.Count == 6 && Current().Find("saveCopy2").Y != 164,"paste again");
+        Click(Find<StackPanel>("InspectorTools").Children.OfType<Button>().First());
+        Check(art.Children.Count == 3,"delete selection");
+        Tool("SelectAll");
+        Context("Cut");
+        Check(art.Children.Count == 0,"cut");
+        Click((Button)formTabs.Children[0]);
+        Tool("Paste");
+        Check(Current().Find("saveCopy").Y == 164 && Reference().Items.Count == 3,"cut retains IDs");
+        Click(toolbar[4]);
+        Click(toolbar[4]);
+        Check(art.Children.Count == 3 && Reference().Items.Count == 3,"undo across forms");
+        Click((Button)formTabs.Children[0]);
+        Select("more");
+        Axis("anchorX").SelectedIndex = 2;
+        Apply();
+        Check(Current().Find("more").Horizontal == "right","single anchor");
+        Click((Button)formTabs.Children[0]);
+        var dimensions = inspector.Children.OfType<Grid>().Single().Children.OfType<StackPanel>()
+            .SelectMany(g => g.Children.OfType<TextBox>()).ToArray();
+        dimensions[0].Text = "680";
+        dimensions[1].Text = "320";
+        Apply();
+        Check(Current().Find("more") is { X:532,Y:256 } && Current().Find("note") is { Width:612, Height:180 },
+            "resize in the designer");
+        Click(toolbar[2]);
+        Check(Wire.Describe(ProjectStore.Load(dir)) == Wire.Describe(Current()),"layout persistence");
+    }
+
     [DllImport("user32",CharSet = CharSet.Unicode)]
     static extern IntPtr FindWindow(string cls, string name);
     [DllImport("user32",EntryPoint = "PostMessageW")]
@@ -319,6 +460,7 @@ internal static class Program
                 Check(source.Text.Contains("fn on_defaults") && source.Text.Contains("fn options"), "example module");
                 Render(window,Path.Combine(root,"modules.png"));
             }
+            CheckLayout(window,root,lang);
             window.Close();
             Console.WriteLine(lang + " OK");
         }

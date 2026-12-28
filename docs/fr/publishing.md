@@ -51,4 +51,4 @@ Le dossier `dist` contient l’IDE, la CLI, le SDK, les guides et l’exemple. E
 
 ---
 
-[Tous les guides](../README.md) · [Votre premier outil](./README.md) · [Ligne de commande et IA](./automation.md) · **Compilation et distribution**
+[Tous les guides](../README.md) · [Votre premier outil](./README.md) · [Ligne de commande et IA](./automation.md) · **Compilation et distribution** · [Plusieurs fenêtres](./forms.md) · [Disposition des composants](./layout.md)

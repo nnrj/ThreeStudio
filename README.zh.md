@@ -1,4 +1,4 @@
-# ThreeStudio 0.3.0
+# ThreeStudio 0.4.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -6,7 +6,7 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 
 **[使用手册](./docs/README.md)**　[English](./docs/en/README.md) · [简体中文](./docs/zh-Hans/README.md) · [繁體中文](./docs/zh-Hant/README.md) · [日本語](./docs/ja/README.md) · [Français](./docs/fr/README.md) · [Русский](./docs/ru/README.md)
 
-[动手制作第一个工具](./docs/zh-Hans/README.md) · [多窗体指南](./docs/zh-Hans/forms.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
+[动手制作第一个工具](./docs/zh-Hans/README.md) · [控件布局](./docs/zh-Hans/layout.md) · [多窗体指南](./docs/zh-Hans/forms.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
 
 ## 立即体验
 
@@ -20,6 +20,9 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | --- | --- |
 | 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
 | 添加窗体 | Ctrl+Shift+N |
+| 框选 / 增减选中控件 / 全选当前窗体 | 拖动空白处 / Ctrl 或 Shift + 单击 / Ctrl+A |
+| 复制 / 剪切 / 粘贴 / 创建副本 | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D |
+| 微调 1 或 8 像素 / 取消拖动 / 删除所选控件 | 方向键或 Shift+方向键 / Esc / Del |
 | 添加源码模块 / 切换源文件 | Ctrl+Shift+M / Ctrl+Tab |
 | 在代码页搜索所有源文件 | Ctrl+Shift+F |
 | 定位编译错误 / 上一处错误 | F8 / Shift+F8 |
@@ -31,6 +34,12 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
 
 **Rust 示例**　将整个 `Examples/TextMeter` 文件夹复制到自己的开发目录，用 Ctrl+O 打开其中的 [project.three](./Examples/TextMeter/project.three)，按 F5。它会在输入时实时统计 Unicode 标量值、非空白字符数、行数和 UTF-8 字节数。换行统一为 LF，组合字符可能计为多个标量。可查看[事件代码](./Examples/TextMeter/main.rs)和[自动测试步骤](./Examples/TextMeter/steps.json)。
+
+## 把三个按钮排成一行
+
+在窗体上放三个按钮，先单击位置正确的按钮，再按住 Ctrl 依次选中另外两个。右侧属性面板中，选择**顶端对齐**，再点**等距分布 → 水平**。第一个选中的按钮是参考控件，实线框标出它的位置。分布时会保留最左和最右按钮的位置。
+
+拖动控件时可沿参考线贴齐，按住 Alt 可暂时关闭智能对齐和网格吸附。在**窗口缩放锚定**中把垂直方向设为**靠下**，点**应用**，按 **F4** 试着拉高窗体。三个按钮会保持原有的下边距。[控件布局指南](./docs/zh-Hans/layout.md)还介绍了跨窗体操作和对应的命令行、JSON 用法。
 
 ## 试做一个双窗体工具
 
@@ -62,7 +71,7 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 工程包含 `project.three`（UTF-8 JSON，schema 1）、主源文件 `main.*` 和可选的 `modules` 列表。所有源文件放在工程目录中，使用同一种语言。编译时先放入主文件，再按列表顺序放入各模块，共用一份语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`）和作用域。C 和 C++ 跨文件调用函数时要注意提前声明。模板负责生成入口和事件分派函数。重命名控件时，请核对代码里引用的 ID。另存为会写出工程和所有已加入的源文件，外部模型请一起复制。
 
 - 工程的 `name` 是可执行文件名，使用英文字母开头，可包含数字、下划线和短横线。每个窗体有独立的显示标题 `title`，可以包含中文。控件 ID 在整个工程内必须唯一。
-- 坐标为 96 DPI 下的逻辑像素。stretchX 和 stretchY 使控件随窗体变化调整尺寸。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
+- 坐标为 96 DPI 下的逻辑像素。`anchorX`、`anchorY` 分别控制水平和垂直锚定，未指定时兼容旧工程的 `stretchX`、`stretchY`。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
 - 14 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布和三维模型。控件按类型触发默认的点击、改变或选择事件。
 - `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
 - C ABI 见源码中的 `Native/ThreeUI.h` 或发行包中的 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。

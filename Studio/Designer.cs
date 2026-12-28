@@ -155,6 +155,7 @@ public partial class MainWindow
         var root = Node("\uE8B7",project.Name,"root");
         root.IsExpanded = true;
         Explorer.Items.Add(root);
+        var chosen = selection.ToHashSet();
         foreach (var layout in project.Layouts())
         {
             var form = Node(layout == project ? "\uE80F" : "\uE8A1",layout.Id,new TreeTarget(layout.Id,null));
@@ -165,7 +166,11 @@ public partial class MainWindow
             {
                 var child = Node(Glyph(c.Kind), c.Id, new TreeTarget(layout.Id, c.Id));
                 form.Items.Add(child);
-                if (c.Id == selected && tab == 0) child.IsSelected = true;
+                if (tab == 0 && chosen.Contains(c.Id))
+                {
+                    if (c.Id == selected) child.IsSelected = true;
+                    else { child.Foreground = ColorOf("Accent"); child.Background = ColorOf("Wash"); }
+                }
             }
             if (layout.Id == formId && selected == null && tab == 0) form.IsSelected = true;
         }
@@ -193,28 +198,12 @@ public partial class MainWindow
             }
         });
     }
-    void Select(string? id)
-    {
-        Flush();
-        if (id != selected)
-        {
-            selected = id;
-            Render();
-            PropertyScroll.ScrollToTop();
-        }
-        Artboard.Focus();
-    }
-    void SelectForm(object sender, MouseButtonEventArgs e)
-    {
-        if (!e.Handled) Guard(() => Select(null));
-        e.Handled = true;
-    }
-
     void DeleteSelected()
     {
         Flush();
         if (selected == null) { RemoveForm(); return; }
-        Edit("component.remove", new { id = selected });
+        Edit("layout.remove", new { ids = selection });
+        Artboard.Focus();
     }
     void OpenEvent(string id)
     {
@@ -227,11 +216,10 @@ public partial class MainWindow
     void Nudge(Key key, bool fast)
     {
         if (selected == null) return;
-        var c = project.Find(selected);
         int d = fast ? 8 : 1;
-        int x = Math.Clamp(c.X + (key == Key.Left ? -d : key == Key.Right ? d : 0),0, ActiveForm.Width-c.Width);
-        int y = Math.Clamp(c.Y + (key == Key.Up ? -d : key == Key.Down ? d : 0),0, ActiveForm.Height-c.Height);
-        Edit("component.set", new { id = c.Id, properties = new { x,y } });
+        int dx = key == Key.Left ? -d : key == Key.Right ? d : 0;
+        int dy = key == Key.Up ? -d : key == Key.Down ? d : 0;
+        Edit("layout.move",new { ids = selection, dx, dy });
         Artboard.Focus();
     }
 
@@ -296,37 +284,29 @@ public partial class MainWindow
         Artboard.Children.Clear();
         visuals.Clear();
         SelectionInfo.Text = $"{formId}    {ActiveForm.Width} × {ActiveForm.Height}";
+        var chosen = selection.ToHashSet();
+        RefreshLayoutTools();
+        if (selection.Length > 1) SelectionInfo.Text = GroupInfo(SelectedWidgets());
         foreach (var w in ActiveForm.Controls)
         {
             var frame = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = w.Id + "  ·  " + T(w.Kind) };
             var content = new Border { IsHitTestVisible = false, Child = Mock(w), ClipToBounds = true, Opacity = w.Enabled ? 1 : .5 };
             frame.Children.Add(content);
             Place(frame,w);
+            frame.Tag = w.Id;
             frame.MouseLeftButtonDown += (_,e) =>
             {
                 e.Handled = true;
-                Guard(() =>
-                {
-                    Select(w.Id);
-                    if (e.ClickCount > 1) OpenEvent(w.Id);
-                    else BeginMove(w.Id,e,false);
-                });
+                Guard(() => StartWidget(w.Id,e.GetPosition(Artboard),ExtendSelection,e.ClickCount > 1));
             };
-            if (w.Id == selected)
+            frame.MouseRightButtonDown += (_,e) =>
             {
-                SelectionInfo.Text = LocationText(w);
-                var outline = new Border { BorderBrush = ColorOf("Accent"), BorderThickness = new Thickness(1.5),
-                    Margin = new Thickness(-2), IsHitTestVisible = false };
-                frame.Children.Add(outline);
-                var handle = new Rectangle { Width = 10, Height = 10, Fill = Brushes.White, Stroke = ColorOf("Accent"),
-                    StrokeThickness = 2, Cursor = Cursors.SizeNWSE, Margin = new Thickness(0,0,-5,-5),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
-                handle.MouseLeftButtonDown += (_,e) =>
-                {
-                    e.Handled = true;
-                    Guard(() => BeginMove(w.Id,e,true));
-                };
-                frame.Children.Add(handle);
+                Guard(() => { if (!selection.Contains(w.Id)) Select(w.Id); });
+            };
+            if (chosen.Contains(w.Id))
+            {
+                if (selection.Length == 1) SelectionInfo.Text = LocationText(w);
+                Outline(frame,w.Id);
                 Panel.SetZIndex(frame,1);
             }
             Artboard.Children.Add(frame);
@@ -341,50 +321,6 @@ public partial class MainWindow
         frame.Width = w.Width; frame.Height = w.Height;
     }
 
-    Point origin;
-    Widget? dragging;
-    bool sizing;
-    void BeginMove(string id, MouseButtonEventArgs e, bool resize)
-    {
-        origin = e.GetPosition(Artboard);
-        sizing = resize;
-        dragging = project.Find(id).Copy();
-        Artboard.CaptureMouse();
-    }
-    void MoveWidget(object sender, MouseEventArgs e)
-    {
-        if (dragging == null || e.LeftButton != MouseButtonState.Pressed) return;
-        var delta = e.GetPosition(Artboard) - origin;
-        var c = project.Find(dragging.Id);
-        if (sizing)
-        {
-            dragging.Width = Math.Clamp(GridPoint(c.Width+delta.X), 4, ActiveForm.Width-c.X);
-            dragging.Height = Math.Clamp(GridPoint(c.Height+delta.Y), 2, ActiveForm.Height-c.Y);
-        }
-        else
-        {
-            dragging.X = Math.Clamp(GridPoint(c.X+delta.X), 0, ActiveForm.Width-c.Width);
-            dragging.Y = Math.Clamp(GridPoint(c.Y+delta.Y), 0, ActiveForm.Height-c.Height);
-        }
-        Place(visuals[c.Id],dragging);
-        SelectionInfo.Text = LocationText(dragging);
-    }
-    void FinishMove(object sender, MouseButtonEventArgs e)
-    {
-        if (dragging is not Widget w) return;
-        dragging = null;
-        Artboard.ReleaseMouseCapture();
-        var c = project.Find(w.Id);
-        if ((w.X,w.Y,w.Width,w.Height) == (c.X,c.Y,c.Width,c.Height)) return;
-        Guard(() => Edit("component.set", new {id = w.Id, properties = new {w.X,w.Y,w.Width,w.Height}}));
-    }
-    void LostCapture(object sender, MouseEventArgs e)
-    {
-        if (dragging == null) return;
-        dragging = null;
-        DrawForm();
-    }
-
     readonly Dictionary<string,Func<JsonNode>> fields = [];
     bool PropsChanged;
     void ShowProperties()
@@ -393,6 +329,11 @@ public partial class MainWindow
         fields.Clear();
         PropsChanged = false;
         Inspector.IsEnabled = tab == 0;
+        if (selection.Length > 1)
+        {
+            MultiInspector();
+            return;
+        }
         Widget? w = selected == null ? null : project.Find(selected);
         var title = Caption(w == null ? "\uE8A1" : Glyph(w.Kind), w == null ? formId : T(w.Kind) + "  ·  " + w.Id,
             ColorOf("Accent"));
@@ -472,8 +413,7 @@ public partial class MainWindow
                 Inspector.Children.Add(combo);
             }
             Flag("enabled","Enabled",w.Enabled);
-            Flag("stretchX","StretchX",w.StretchX);
-            Flag("stretchY","StretchY",w.StretchY);
+            AnchorEditor([w]);
         }
         var apply = new Button { Content = T("Apply"), Style = (Style)FindResource("Primary"), Margin = new Thickness(0,13,0,8) };
         apply.Click += (_,_) => Guard(CommitProperties);
@@ -492,7 +432,13 @@ public partial class MainWindow
         if (!PropsChanged) return;
         var data = new JsonObject();
         foreach (var (key,read) in fields) data[key] = read();
-        if (selected == null)
+        if (selection.Length > 1)
+        {
+            if (data.Count == 0) { ShowProperties(); return; }
+            data["ids"] = System.Text.Json.JsonSerializer.SerializeToNode(selection);
+            Edit("layout.anchor",data);
+        }
+        else if (selected == null)
         {
             data["form"] = formId;
             var next = Operations.Apply(project, [Operations.Command("form.set",data)]);

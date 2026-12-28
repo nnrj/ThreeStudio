@@ -72,4 +72,4 @@ JSON では `module.add`、`module.remove`、`event.bind` が使えます。`cod
 
 ---
 
-[ガイド一覧](../README.md) · [最初のツールを作る](./README.md) · [CLI と AI による自動化](./automation.md) · [ビルドと配布](./publishing.md) · **複数のフォーム**
+[ガイド一覧](../README.md) · [最初のツールを作る](./README.md) · [CLI と AI による自動化](./automation.md) · [ビルドと配布](./publishing.md) · **複数のフォーム** · [コントロールの配置](./layout.md)

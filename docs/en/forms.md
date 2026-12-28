@@ -72,4 +72,4 @@ JSON clients can use `module.add`, `module.remove` and `event.bind`. Pass `file`
 
 ---
 
-[All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · **Multiple forms**
+[All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · **Multiple forms** · [Control layout](./layout.md)

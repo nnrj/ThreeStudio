@@ -73,4 +73,4 @@ In **Settings**, enter the full Chat Completions URL, model and name of an envir
 
 ---
 
-[All guides](../README.md) · [Your first tool](./README.md) · **CLI and AI automation** · [Building and publishing](./publishing.md)
+[All guides](../README.md) · [Your first tool](./README.md) · **CLI and AI automation** · [Building and publishing](./publishing.md) · [Multiple forms](./forms.md) · [Control layout](./layout.md)

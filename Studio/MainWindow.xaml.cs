@@ -17,12 +17,19 @@ public partial class MainWindow : Window
 {
     readonly StudioSettings settings;
     Project project = Project.Create("HelloApp", "cpp", true);
-    string? directory, diskRevision, selected, outDir;
-    record EditState(Project Project, string FormId, string? Selection, string File);
+    string? directory, diskRevision, outDir;
+    // Ordered, immutable snapshots. The first ID is the alignment reference.
+    string[] selection = [];
+    string? selected
+    {
+        get => selection.FirstOrDefault();
+        set => selection = value == null ? [] : [value];
+    }
+    record EditState(Project Project, string FormId, string[] Selection, string File);
     readonly List<EditState> undo = [], redo = [];
     string formId = Project.Main;
     IFormLayout ActiveForm => project.Form(formId);
-    EditState Current => new(project, formId, selected, sourceFile);
+    EditState Current => new(project, formId, selection, sourceFile);
     readonly List<Button> tabs = [];
     Button undoButton = null!, redoButton = null!, stopButton = null!, folderButton = null!;
     Button nextButton = null!, continueButton = null!, pauseButton = null!;
@@ -136,6 +143,7 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(AddFormButton, T("AddForm"));
         AddModuleButton.ToolTip = T("AddModule") + "  ·  Ctrl+Shift+M";
         System.Windows.Automation.AutomationProperties.SetName(AddModuleButton,T("AddModule"));
+        SetUpLayoutTools();
         MakeToolbox();
         StyleTabs();
     }
@@ -212,6 +220,7 @@ public partial class MainWindow : Window
     bool Guard(Action action)
     {
         try { action(); return true; }
+        catch (LayoutSpaceException) { Fail(new InvalidOperationException(T("LayoutSpace"))); return false; }
         catch (Exception e) { Fail(e); return false; }
     }
     void Render(bool keepProps = false)
@@ -220,7 +229,8 @@ public partial class MainWindow : Window
         try
         {
             if (!project.Layouts().Any(f => f.Id == formId)) formId = Project.Main;
-            if (!ActiveForm.Controls.Any(c => c.Id == selected)) selected = null;
+            var present = ActiveForm.Controls.Select(c => c.Id).ToHashSet();
+            selection = selection.Where(present.Contains).ToArray();
             if (!project.Sources().Any(s => s.File == sourceFile)) sourceFile = project.SourceFile;
             DrawFormTabs();
             DrawForm();
@@ -237,7 +247,8 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    void Commit(Project candidate, bool keepProps = false, TreeTarget? switchTo = null, string? openFile = null)
+    void Commit(Project candidate, bool keepProps = false, TreeTarget? switchTo = null, string? openFile = null,
+                string[]? selectIds = null)
     {
         candidate.Validate();
         if (Wire.Revision(candidate) != Wire.Revision(project))
@@ -247,6 +258,7 @@ public partial class MainWindow : Window
             redo.Clear();
             project = candidate;
             if (switchTo != null) (formId, selected) = switchTo;
+            if (selectIds != null) selection = selectIds;
             if (openFile != null) sourceFile = openFile;
         }
         Render(keepProps);
@@ -300,7 +312,7 @@ public partial class MainWindow : Window
         var source = forward ? redo : undo;
         if (source.Count == 0) return;
         (forward ? undo : redo).Add(Current);
-        (project,formId,selected,sourceFile) = source[^1];
+        (project,formId,selection,sourceFile) = source[^1];
         source.RemoveAt(source.Count - 1);
         Render();
     }
@@ -315,6 +327,7 @@ public partial class MainWindow : Window
         diskRevision = Wire.Revision(value);
         directory = path;
         selected = outDir = null;
+        clipboard = null;
         undo.Clear();
         redo.Clear();
         Log.Clear();
@@ -524,8 +537,20 @@ public partial class MainWindow : Window
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         bool editing = Keyboard.FocusedElement is TextBox;
         bool inEditor = tab is 1 or 2;
+        if (drag != null)
+        {
+            if (e.Key == Key.Escape) CancelDrag();
+            e.Handled = true;
+            return;
+        }
+        bool designer = tab == 0 && !editing && Keyboard.FocusedElement is not ComboBox;
         Action? action = e.Key switch
         {
+            Key.A when designer && ctrl => SelectAllControls,
+            Key.C when designer && ctrl => () => CopyControls(false),
+            Key.X when designer && ctrl => () => CopyControls(true),
+            Key.V when designer && ctrl => PasteControls,
+            Key.D when designer && ctrl => DuplicateControls,
             Key.M when ctrl && shift => AddModule,
             Key.Tab when ctrl && tab == 1 => () => CycleSource(shift),
             Key.F8 when issues.Count > 0 => () => VisitIssue(shift ? -1 : 1),
@@ -538,8 +563,8 @@ public partial class MainWindow : Window
             Key.F4 => () => Start("preview"),
             Key.F5 when shift => Stop, Key.F5 => () => Start("run"), Key.F6 => () => Start("build"),
             Key.F7 => () => Start("package"), Key.F9 => () => Start("debug"), Key.F10 when paused != null => () => Step(true),
-            Key.Delete when tab == 0 && !editing => DeleteSelected,
-            Key.Escape when tab == 0 && !editing => () => Select(null),
+            Key.Delete when designer => DeleteSelected,
+            Key.Escape when designer => () => Select(null),
             Key.Left or Key.Right or Key.Up or Key.Down when tab == 0 && Artboard.IsKeyboardFocused => () => Nudge(e.Key, shift),
             _ => null
         };

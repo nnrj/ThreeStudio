@@ -7,8 +7,8 @@
   "width": 640,
   "height": 380,
   "controls": [
-    { "kind": "Label", "id": "heading", "text": "在下方输入或粘贴文字，即时统计字符和行数。", "x": 24, "y": 20, "width": 464, "height": 34, "handler": "" },
-    { "kind": "Button", "id": "clear", "text": "清空", "x": 512, "y": 20, "width": 104, "height": 34, "handler": "on_clear" },
+    { "kind": "Label", "id": "heading", "text": "在下方输入或粘贴文字，即时统计字符和行数。", "x": 24, "y": 20, "width": 464, "height": 34, "anchorX": "stretch", "handler": "" },
+    { "kind": "Button", "id": "clear", "text": "清空", "x": 512, "y": 20, "width": 104, "height": 34, "anchorX": "right", "handler": "on_clear" },
     { "kind": "Label", "id": "stats", "text": "字符 0    非空白 0    行 0    UTF-8  0 B", "x": 24, "y": 60, "width": 592, "height": 32, "stretchX": true },
     { "kind": "TextArea", "id": "input", "text": "", "x": 24, "y": 104, "width": 592, "height": 252, "stretchX": true, "stretchY": true, "handler": "on_input" }
   ]

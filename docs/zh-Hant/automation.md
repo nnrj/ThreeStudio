@@ -73,4 +73,4 @@ Set-Location $HOME
 
 ---
 
-[文件索引](../README.md) · [第一個小工具](./README.md) · **命令列與 AI 自動化** · [編譯與發佈](./publishing.md)
+[文件索引](../README.md) · [第一個小工具](./README.md) · **命令列與 AI 自動化** · [編譯與發佈](./publishing.md) · [多表單](./forms.md) · [控制項配置](./layout.md)
