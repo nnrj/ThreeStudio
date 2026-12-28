@@ -119,3 +119,12 @@ AfterEvent|After|执行后|執行後|実行後|Après|После
 Visible|Visible|显示|顯示|表示中|Visible|Открыта
 Hidden|Hidden|隐藏|隱藏|非表示|Masquée|Скрыта
 Disabled|Disabled|禁用|停用|無効|Désactivé|Отключён
+AddModule|Add module|添加模块|新增模組|モジュール追加|Ajouter un module|Добавить модуль
+ModuleFile|File name|文件名|檔名|ファイル名|Nom du fichier|Имя файла
+ModuleFor|New handlers for|为此窗体生成新事件|為此表單產生新事件|新規イベントの対象|Nouveaux événements de|Новые обработчики для формы
+Shared|Shared code|公共代码|共用程式碼|共通コード|Code partagé|Общий код
+AllModules|All files|全部源文件|所有原始檔|全ファイル|Tous les fichiers|Все файлы
+ModuleTip|New handlers go to this file. Existing code stays in place.|以后为所选窗体生成的事件会写入此文件，已有代码保留在原处。|之後為所選表單產生的事件將寫入此檔案，既有程式碼會保留在原處。|選択したフォームの新しいイベントはこのファイルに書き込まれます。既存のコードは移動しません。|Les nouveaux gestionnaires de la fenêtre choisie seront créés ici. Le code existant reste en place.|Новые обработчики выбранной формы будут создаваться в этом файле. Существующий код останется на месте.
+RemoveModule|Exclude module|排除模块|排除模組|モジュールを除外|Exclure le module|Исключить модуль
+ExcludePrompt|Exclude {0} from the build? Saved files stay on disk. Unsaved changes to this module will be discarded.|从工程中排除 {0}？已保存的文件会保留在磁盘上。该模块未保存的改动会被丢弃。|從專案排除 {0}？已儲存的檔案會保留在磁碟上。此模組未儲存的變更將會遺失。|{0} をビルドから除外しますか？保存済みのファイルは残ります。未保存の変更は失われます。|Exclure {0} de la compilation ? Le fichier reste sur le disque. Les modifications non enregistrées seront perdues.|Исключить {0} из сборки? Файл останется на диске. Несохранённые изменения модуля будут потеряны.
+RebuildForErrors|Source has changed. Build again to update diagnostics.|源码已更改，请重新编译以更新错误位置。|原始碼已變更，請重新編譯以更新錯誤位置。|ソースが変更されました。再ビルドしてください。|Le code a changé. Relancez la compilation pour actualiser les diagnostics.|Код изменился. Повторите сборку, чтобы обновить диагностику.

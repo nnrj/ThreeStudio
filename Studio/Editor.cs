@@ -31,7 +31,7 @@ public partial class MainWindow
 
     void SetUpEditor()
     {
-        SourceName.Text = project.SourceFile;
+        RefreshSource();
         if (tab != 1) return;
         EventList.Items.Clear();
         EventList.Items.Add(new ComboBoxItem { Content = T("JumpEvent") });
@@ -42,7 +42,8 @@ public partial class MainWindow
             var item = new ComboBoxItem { Content = $"{form.Id}  /  {c.Id}    →    {c.Handler}",
                 Tag = new TreeTarget(form.Id, c.Id) };
             EventList.Items.Add(item);
-            if (c.Id == selected) active = EventList.Items.Count - 1;
+            if (c.Id == selected && Languages.FindHandler(project,c.Handler)?.File == sourceFile)
+                active = EventList.Items.Count - 1;
         }
         EventList.SelectedIndex = active;
         EventList.IsEnabled = EventList.Items.Count > 1;
@@ -64,19 +65,22 @@ public partial class MainWindow
         Flush();
         formId = owner;
         selected = id;
-        ChangeTab(1);
         var control = project.Find(id);
-        int index = Languages.HandlerOffset(project,control.Handler);
-        if (index < 0) { Write(T("MissingHandler") + " · " + control.Handler); return; }
-        Source.Select(index,control.Handler.Length);
-        Source.ScrollToLine(Math.Max(0,Source.GetLineIndexFromCharacterIndex(index)-3));
+        var location = Languages.FindHandler(project,control.Handler);
+        ChangeTab(1,location?.File ?? project.FileFor(owner));
+        if (location == null) { Write(T("MissingHandler") + " · " + control.Handler); return; }
+        Source.Select(location.Value.Offset,control.Handler.Length);
+        Source.ScrollToLine(Math.Max(0,Source.GetLineIndexFromCharacterIndex(location.Value.Offset)-3));
         Source.Focus();
     }
 
     void ShowFind(object sender, RoutedEventArgs e) => OpenFind();
-    void OpenFind()
+    void OpenFind(bool allFiles = false)
     {
         string text = Editor.SelectedText;
+        bool multi = tab == 1 && project.Modules is { Count: > 0 };
+        FindAllSources.Visibility = multi ? Visibility.Visible : Visibility.Collapsed;
+        FindAllSources.IsChecked = multi && allFiles;
         FindBar.Visibility = Visibility.Visible;
         if (text.Length is > 0 and < 256 && !text.Contains('\n') && !text.Contains('\r')) Query.Text = text;
         Query.Focus();
@@ -98,6 +102,7 @@ public partial class MainWindow
     {
         if (FindBar.IsVisible) FindText(false, true);
     }
+    void ChangedSearchScope(object sender, RoutedEventArgs e) => FindText(false,true);
     void FindPrevious(object sender, RoutedEventArgs e) => FindText(true);
     void FindForward(object sender, RoutedEventArgs e) => FindText(false);
     void FindText(bool previous, bool includeCurrent = false)
@@ -108,17 +113,25 @@ public partial class MainWindow
         string text = editor.Text;
         int boundary = editor.SelectionStart + (previous || includeCurrent ? 0 : editor.SelectionLength);
         const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
-        int index;
-        if (previous)
+        int index = previous ? (boundary == 0 ? -1 : text.LastIndexOf(key,boundary-1,comparison))
+                             : text.IndexOf(key,boundary,comparison);
+        int Whole(string value) => previous ? value.LastIndexOf(key,comparison) : value.IndexOf(key,comparison);
+        if (index < 0 && tab == 1 && FindAllSources.IsChecked == true)
         {
-            index = boundary == 0 ? -1 : text.LastIndexOf(key,boundary-1,comparison);
-            if (index < 0) index = text.LastIndexOf(key,comparison);
+            var files = project.Sources().ToList();
+            int start = files.FindIndex(s => s.File == sourceFile);
+            for (int step = 1; step < files.Count; step++)
+            {
+                var other = files[(start + (previous ? -step : step) + files.Count) % files.Count];
+                index = Whole(other.Code);
+                if (index < 0) continue;
+                Flush();
+                sourceFile = other.File;
+                Render();
+                break;
+            }
         }
-        else
-        {
-            index = text.IndexOf(key,boundary,comparison);
-            if (index < 0) index = text.IndexOf(key,comparison);
-        }
+        if (index < 0) index = Whole(text);
         if (index < 0) { FindResult.Text = T("NoMatch"); return; }
         FindResult.Text = "";
         editor.Select(index,key.Length);

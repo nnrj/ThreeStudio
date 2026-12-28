@@ -70,6 +70,42 @@ internal sealed class Dialogs
         return result;
     }
 
+    public static CodeModule? NewModule(Window owner, Project project, string current)
+    {
+        var d = new Dialogs(owner,"AddModule");
+        var names = project.Layouts().Select(f => f.Id).Where(id => project.FileFor(id) == project.SourceFile).ToList();
+        string extension = "." + Languages.ById(project.Language).Extension;
+        string Suggest(string prefix)
+        {
+            string file = prefix + extension;
+            for (int n = 2; project.Sources().Any(s => s.File.Equals(file,StringComparison.OrdinalIgnoreCase)); n++)
+                file = prefix + n + extension;
+            return file;
+        }
+        var name = d.Entry("ModuleFile", "");
+        var form = d.Choice("ModuleFor",[T("Shared"),.. names],names.IndexOf(current)+1);
+        string SuggestName() => Suggest(form.SelectedIndex <= 0 ? "Helpers" : names[form.SelectedIndex-1]);
+        string suggested = SuggestName();
+        name.Text = suggested;
+        form.SelectionChanged += (_,_) =>
+        {
+            if (name.Text == suggested) name.Text = suggested = SuggestName();
+        };
+        d.Header("ModuleTip");
+        d.dialog.Loaded += (_,_) => { name.Focus(); name.Select(0,name.Text.Length-extension.Length); };
+        CodeModule? result = null;
+        d.Show("Create", () =>
+        {
+            string file = name.Text.Trim();
+            if (!file.Contains('.')) file += extension;
+            Project.CheckFileName(file, project.Language);
+            if (project.Sources().Any(s => s.File.Equals(file,StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException(T("ModuleFile") + " · " + file);
+            result = new() { File = file, Form = form.SelectedIndex == 0 ? null : names[form.SelectedIndex-1] };
+        });
+        return result;
+    }
+
     public static bool Settings(Window owner, StudioSettings value)
     {
         var d = new Dialogs(owner,"Settings");

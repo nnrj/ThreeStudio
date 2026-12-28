@@ -13,7 +13,7 @@
 
 按 **Ctrl+Shift+N** 添加窗体，将窗体 ID 改为 `Options` 并应用。回到 `MainForm` 添加一个按钮，把 **点击后** 设为 `Options`。再到 `Options` 添加一个按钮，选择 **隐藏当前窗体**（`@hide`）。运行时，点辅助窗体标题栏的关闭按钮也会隐藏它。下次打开时，之前的输入还在，直到程序退出。
 
-所有窗体共享一份事件代码，控件 ID 在整个工程中唯一。即使选项窗体处于隐藏状态，主窗体也可以用 ID 读取其中的选项。可参考 [LineTidy 工程](../../Examples/LineTidy/project.three)、[Rust 代码](../../Examples/LineTidy/main.rs)和[测试步骤](../../Examples/LineTidy/steps.json)。下表中的函数都接收一个窗体 ID。
+控件 ID 在整个工程中唯一。即使选项窗体处于隐藏状态，主窗体也可以用 ID 读取其中的选项。可参考 [LineTidy 工程](../../Examples/LineTidy/project.three)、[Rust 代码](../../Examples/LineTidy/main.rs)和[测试步骤](../../Examples/LineTidy/steps.json)。下表中的函数都接收一个窗体 ID。
 
 | 语言 | 显示 | 隐藏 | 查询可见性 |
 | --- | --- | --- | --- |
@@ -51,6 +51,24 @@
 ```powershell
 .\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
 ```
+
+## 按窗体拆分事件代码
+
+打开上面的 Rust 工程，选中 `ResultForm`，按 **Ctrl+Shift+M**。创建 `ResultForm.rs`，关联窗体保留为 `ResultForm`。回到设计器，双击 **Back** 按钮。新生成的事件函数会写入新文件，已有函数仍在原来的文件里。想存放通用函数，可以在添加模块时选择“公共代码”。
+
+按 **Ctrl+Tab** 切换文件。在代码页按 **Ctrl+Shift+F** 搜索所有源文件。点击编译错误或按 **F8** 跳到出错位置。源码改动后请重新编译。从工程排除模块会保留已保存的磁盘文件。
+
+编译时，ThreeStudio 先放入 `main.rs`，再按 `project.three` 中的顺序放入各模块，所有文件共享作用域。以 LineTidy 为例，[Options.rs](../../Examples/LineTidy/Options.rs) 读取整理选项。点击“恢复默认”后，它会调用 [main.rs](../../Examples/LineTidy/main.rs) 中的 `on_clean`，立即更新结果。
+
+也可以从 PowerShell 完成上面的操作。请使用刚创建的 `HelloForms` 工程，在设计器里添加模块之前运行以下命令。
+
+```powershell
+.\three.exe add-module "$HOME\HelloForms" --source ResultForm.rs --form ResultForm
+.\three.exe bind "$HOME\HelloForms" --id back
+.\three.exe inspect "$HOME\HelloForms" --json
+```
+
+JSON 客户端可以调用 `module.add`、`module.remove` 和 `event.bind`。用 `code.set` 更新代码时，通过 `file` 指定文件。`project.get` 返回主文件内容 `code` 和其他文件的内容 `moduleCode`。编译失败时，能定位的错误会出现在 `diagnostics` 数组中，每项含 `file`、`line`、`column` 和 `message`。
 
 ---
 

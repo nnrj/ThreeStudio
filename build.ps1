@@ -23,6 +23,7 @@ Copy-Item -Path "$root\Sdk\*.in" -Destination "$dest\sdk" -Force
 $samples = foreach ($name in 'TextMeter','LineTidy') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
+$samples += 'Examples/LineTidy/Options.rs'
 $documents = @('LICENSE','README.md','README.zh.md')
 $documents += Get-ChildItem -LiteralPath "$root\docs" -File -Filter '*.md' -Recurse | ForEach-Object {
     $_.FullName.Substring($root.Length + 1).Replace('\','/')
@@ -41,6 +42,8 @@ if ($Test) {
     if ($LASTEXITCODE) { throw 'Integration tests failed.' }
     & python "$root\tests\verify_forms.py"
     if ($LASTEXITCODE) { throw 'Multi-form tests failed.' }
+    & python "$root\tests\verify_modules.py"
+    if ($LASTEXITCODE) { throw 'Source module tests failed.' }
 }
 if (!$NoInstaller) {
     if (!$Inno) {

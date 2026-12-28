@@ -109,11 +109,16 @@ def verify():
         (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
         for folder in (project, target / "Examples" / "LineTidy", hello):
             assert run_cli("test", folder, "--steps", folder / "steps.json")["passed"], folder
+        run_cli("add-module", hello, "--source", "ResultForm.rs", "--form", "ResultForm")
+        run_cli("bind", hello, "--id", "back")
+        inspected = run_cli("inspect", hello)
+        assert "fn on_back" in inspected["moduleCode"]["ResultForm.rs"]
+        assert "fn on_back" not in inspected["code"]
         artifact = run_cli("zip", hello)
         with zipfile.ZipFile(artifact["zip"]) as package:
             assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
             assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()
-        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy and forms tutorial OK")
+        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, forms and module tutorial OK")
 
 if __name__ == "__main__":
     verify()

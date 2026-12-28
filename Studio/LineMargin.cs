@@ -21,6 +21,15 @@ public sealed class LineMargin : FrameworkElement
     static readonly Typeface Face = new("Consolas");
     static readonly Brush BackgroundBrush = new SolidColorBrush(Color.FromRgb(21,30,44));
     static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(141,158,184));
+    static readonly Brush Error = new SolidColorBrush(Color.FromRgb(255,137,132));
+    readonly HashSet<int> errors = [];
+
+    public void ShowErrors(IEnumerable<int> lines)
+    {
+        errors.Clear();
+        errors.UnionWith(lines);
+        InvalidateVisual();
+    }
 
     public LineMargin()
     {
@@ -63,8 +72,10 @@ public sealed class LineMargin : FrameworkElement
             if (index < 0) continue;
             var r = editor.GetRectFromCharacterIndex(index);
             if (r.IsEmpty) continue;
+            bool error = errors.Contains(i+1);
+            if (error) dc.DrawRectangle(Error,null,new Rect(0,r.Top,3,r.Height));
             var number = new FormattedText((i + 1).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight, Face, 13, i == current ? Brushes.White : Muted, scale);
+                FlowDirection.LeftToRight, Face, 13, error ? Error : i == current ? Brushes.White : Muted, scale);
             dc.DrawText(number, new Point(RenderSize.Width - number.Width - 11, r.Top + (r.Height - number.Height)/2));
         }
     }

@@ -13,7 +13,7 @@
 
 Ajoutez une fenêtre avec **Ctrl+Maj+N**, donnez-lui l’identifiant `Options` et appliquez la modification. Ajoutez un bouton à `MainForm` et choisissez `Options` dans **Après le clic**. Ajoutez un bouton à `Options` et sélectionnez **Masquer cette fenêtre** (`@hide`). La croix de fermeture masque aussi la fenêtre secondaire. Les valeurs saisies restent en mémoire jusqu’à la fermeture de l’application.
 
-Les fenêtres partagent un seul fichier de code. Chaque composant possède un identifiant unique dans le projet. Un gestionnaire peut donc lire les valeurs d’une fenêtre masquée. Consultez [LineTidy](../../Examples/LineTidy/project.three), son [code Rust](../../Examples/LineTidy/main.rs) et ses [tests](../../Examples/LineTidy/steps.json). Chaque fonction du tableau reçoit un identifiant de fenêtre.
+Chaque composant possède un identifiant unique dans le projet. Un gestionnaire peut donc lire les valeurs d’une fenêtre masquée. Consultez [LineTidy](../../Examples/LineTidy/project.three), son [code Rust](../../Examples/LineTidy/main.rs) et ses [tests](../../Examples/LineTidy/steps.json). Chaque fonction du tableau reçoit un identifiant de fenêtre.
 
 | Langage | Afficher | Masquer | Vérifier la visibilité |
 | --- | --- | --- | --- |
@@ -51,6 +51,24 @@ Lancez le test. Si tout fonctionne, `result.passed` vaut `true`.
 ```powershell
 .\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
 ```
+
+## Répartir les gestionnaires par fenêtre
+
+Dans le projet Rust, sélectionnez `ResultForm` et appuyez sur **Ctrl+Maj+M**. Créez `ResultForm.rs` en gardant `ResultForm` comme fenêtre associée. Dans le concepteur, double-cliquez sur **Back**. Le nouveau gestionnaire apparaît dans le module. Les gestionnaires existants restent en place. Pour des fonctions communes, choisissez **Code partagé**.
+
+Utilisez **Ctrl+Tab** pour changer de fichier et **Ctrl+Maj+F** dans l’éditeur pour chercher dans tous les fichiers. Cliquez sur une erreur ou appuyez sur **F8** pour ouvrir la ligne concernée. Relancez la compilation après une modification. Exclure un module conserve son fichier sur le disque.
+
+ThreeStudio place les modules après `main.rs` dans l’ordre défini dans `project.three`. Tous les fichiers partagent la même portée. Dans LineTidy, [Options.rs](../../Examples/LineTidy/Options.rs) lit les options et appelle `on_clean` dans [main.rs](../../Examples/LineTidy/main.rs) quand vous rétablissez les valeurs par défaut.
+
+Pour créer le module depuis PowerShell, exécutez ces commandes sur le nouveau projet `HelloForms` avant d’ajouter un module dans le concepteur.
+
+```powershell
+.\three.exe add-module "$HOME\HelloForms" --source ResultForm.rs --form ResultForm
+.\three.exe bind "$HOME\HelloForms" --id back
+.\three.exe inspect "$HOME\HelloForms" --json
+```
+
+L’interface JSON propose `module.add`, `module.remove` et `event.bind`. Indiquez le fichier dans `file` pour `code.set`. La réponse de `project.get` contient le code principal dans `code` et les autres sources dans `moduleCode`. Les erreurs localisées figurent dans `diagnostics` avec `file`, `line`, `column` et `message`.
 
 ---
 

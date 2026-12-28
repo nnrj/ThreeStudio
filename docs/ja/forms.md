@@ -13,7 +13,7 @@
 
 **Ctrl+Shift+N** でフォームを追加し、ID を `Options` に変更して適用します。`MainForm` にボタンを追加し、**クリック後** を `Options` に設定します。`Options` にもボタンを追加し、**このフォームを隠す**（`@hide`）を選択します。実行時にサブウィンドウの閉じるボタンを押しても、ウィンドウは非表示になり、入力した値はアプリの終了まで保持されます。
 
-すべてのフォームが 1 つのイベントファイルを共有します。コントロールの ID はプロジェクト全体で一意です。非表示のフォームにある設定も ID で読み取れます。[LineTidy](../../Examples/LineTidy/project.three) の [Rust コード](../../Examples/LineTidy/main.rs)と[テスト手順](../../Examples/LineTidy/steps.json)を参照してください。次の関数にはフォーム ID を渡します。
+コントロールの ID はプロジェクト全体で一意です。非表示のフォームにある設定も ID で読み取れます。[LineTidy](../../Examples/LineTidy/project.three) の [Rust コード](../../Examples/LineTidy/main.rs)と[テスト手順](../../Examples/LineTidy/steps.json)を参照してください。次の関数にはフォーム ID を渡します。
 
 | 言語 | 表示 | 非表示 | 表示状態の取得 |
 | --- | --- | --- | --- |
@@ -51,6 +51,24 @@
 ```powershell
 .\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
 ```
+
+## フォームごとにイベントコードを分ける
+
+上の Rust プロジェクトを開き、`ResultForm` を選択して **Ctrl+Shift+M** を押します。対象を `ResultForm` にしたまま `ResultForm.rs` を作成します。デザイナーで **Back** をダブルクリックすると、新しいハンドラーがこのファイルに追加されます。既存のハンドラーは移動しません。共通関数をまとめる場合は、追加時に「共通コード」を選びます。
+
+**Ctrl+Tab** でファイルを切り替え、コード画面で **Ctrl+Shift+F** を押すと全ファイルを検索できます。コンパイルエラーをクリックするか **F8** を押すと該当箇所に移動します。編集後は再ビルドしてください。モジュールを除外しても保存済みのファイルは残ります。
+
+ThreeStudio は `main.rs` の後に `project.three` に記載された順で各モジュールを追加します。全ファイルでスコープを共有します。LineTidy の [Options.rs](../../Examples/LineTidy/Options.rs) は設定を読み取り、初期値に戻すと [main.rs](../../Examples/LineTidy/main.rs) の `on_clean` を呼び出します。
+
+PowerShell から同じ操作を試す場合は、上で作成した `HelloForms` にデザイナーでモジュールを追加する前に次のコマンドを実行してください。
+
+```powershell
+.\three.exe add-module "$HOME\HelloForms" --source ResultForm.rs --form ResultForm
+.\three.exe bind "$HOME\HelloForms" --id back
+.\three.exe inspect "$HOME\HelloForms" --json
+```
+
+JSON では `module.add`、`module.remove`、`event.bind` が使えます。`code.set` の `file` で対象ファイルを指定します。`project.get` はメインファイルの内容を `code`、ほかのファイルの内容を `moduleCode` に格納します。位置を特定できたコンパイルエラーは `diagnostics` に `file`、`line`、`column`、`message` として返されます。
 
 ---
 

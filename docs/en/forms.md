@@ -13,7 +13,7 @@
 
 Press **Ctrl+Shift+N** to add a form, set its ID to `Options` and apply the change. Add a button to `MainForm` and set **After click** to `Options`. Add a button to `Options` and select **Hide this form** (`@hide`). The title-bar close button also hides a secondary form. Its controls keep their values until the app exits.
 
-Forms share one event file. Control IDs are unique across the project, so a handler can read a control on a hidden form by ID. For an example, see [LineTidy](../../Examples/LineTidy/project.three), its [Rust code](../../Examples/LineTidy/main.rs) and [tests](../../Examples/LineTidy/steps.json). Each function below takes a form ID.
+Control IDs are unique across the project, so a handler can read a control on a hidden form by ID. For an example, see [LineTidy](../../Examples/LineTidy/project.three), its [Rust code](../../Examples/LineTidy/main.rs) and [tests](../../Examples/LineTidy/steps.json). Each function below takes a form ID.
 
 | Language | Show | Hide | Check visibility |
 | --- | --- | --- | --- |
@@ -51,6 +51,24 @@ Run the test and look for `result.passed` set to `true`.
 ```powershell
 .\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
 ```
+
+## Separate handlers by form
+
+With the Rust project open, select `ResultForm` and press **Ctrl+Shift+M**. Create `ResultForm.rs` and leave `ResultForm` selected. Double-click **Back** in the designer. Its new handler appears in the new file. Existing handlers stay where they are. For a shared helper, choose **Shared code** when adding the module.
+
+Use **Ctrl+Tab** to change files and **Ctrl+Shift+F** in Code to search all sources. Click a compiler diagnostic or press **F8** to open its location. If the source changed, build again. Excluding a module keeps the saved file on disk.
+
+ThreeStudio combines `main.rs` and the modules listed in `project.three` in order. They share a scope. In LineTidy, [Options.rs](../../Examples/LineTidy/Options.rs) reads the settings and calls `on_clean` in [main.rs](../../Examples/LineTidy/main.rs) when you reset them.
+
+To repeat the module exercise from PowerShell, use the fresh `HelloForms` project above before adding any modules in the designer.
+
+```powershell
+.\three.exe add-module "$HOME\HelloForms" --source ResultForm.rs --form ResultForm
+.\three.exe bind "$HOME\HelloForms" --id back
+.\three.exe inspect "$HOME\HelloForms" --json
+```
+
+JSON clients can use `module.add`, `module.remove` and `event.bind`. Pass `file` to `code.set` to change a specific file. `project.get` returns `code` for the main file and `moduleCode` for the other sources. For recognized compiler errors, `diagnostics` includes `file`, `line`, `column` and `message`.
 
 ---
 

@@ -63,6 +63,8 @@
       <DockPanel Name="FindBar" Visibility="Collapsed" Margin="4,5,4,1">
        <TextBlock Text="{DynamicResource iFind}" VerticalAlignment="Center" Margin="0,0,8,0"/>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+        <CheckBox Name="FindAllSources" Content="{DynamicResource iAllModules}" ToolTip="Ctrl+Shift+F"
+                  VerticalAlignment="Center" Margin="8,0,2,0" Click="ChangedSearchScope"/>
         <TextBlock Name="FindResult" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="7,0"/>
         <Button Name="FindPrev" Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" ToolTip="Shift+F3" Click="FindPrevious"/>
         <Button Name="FindNext" Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" ToolTip="F3" Click="FindForward"/>
@@ -115,14 +117,28 @@
      </Border>
     </Grid>
     <Grid Name="CodePane" Grid.Row="1" Visibility="Collapsed">
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
      <DockPanel Margin="10,5">
       <Button Name="FindCode" DockPanel.Dock="Right" Content="&#xE721;" FontFamily="Segoe MDL2 Assets" ToolTip="Ctrl+F" Click="ShowFind"/>
+      <Button Name="AddModuleButton" DockPanel.Dock="Right" Click="AddModuleClick" Margin="5,0"
+              Background="{StaticResource Wash}" Foreground="{StaticResource Accent}" Padding="8,4">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,6,0" VerticalAlignment="Center"/>
+        <TextBlock Text="{DynamicResource iAddModule}"/>
+       </StackPanel>
+      </Button>
       <TextBlock DockPanel.Dock="Left" Name="SourceName" VerticalAlignment="Center" FontFamily="Consolas" Margin="3,0,15,0"/>
       <ComboBox Name="EventList" MaxWidth="450" HorizontalAlignment="Stretch" ToolTip="{DynamicResource iCodeTip}"
                 SelectionChanged="ChooseEvent" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
      </DockPanel>
-     <DockPanel Grid.Row="1">
+     <DockPanel Grid.Row="1" Name="ModuleBar" Background="#151E2C" Visibility="Collapsed">
+      <Button DockPanel.Dock="Right" Name="RemoveModuleButton" Click="RemoveModuleClick" Margin="2,3,6,3"
+              Content="&#xE74D;" FontFamily="Segoe MDL2 Assets" Foreground="#D7E4FF" ToolTip="{DynamicResource iRemoveModule}"/>
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+       <StackPanel Orientation="Horizontal" Name="SourceTabs"/>
+      </ScrollViewer>
+     </DockPanel>
+     <DockPanel Grid.Row="2">
       <local:LineMargin x:Name="SourceLines" Editor="{Binding ElementName=Source}"/>
       <TextBox Name="Source" Style="{StaticResource Editor}" TextChanged="SourceChanged" Padding="9,12" IsInactiveSelectionHighlightEnabled="True"/>
      </DockPanel>
@@ -161,6 +177,18 @@
       <DockPanel>
        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Name="OutputActions"/>
        <TextBlock Text="{DynamicResource iOutput}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </DockPanel>
+     </Border>
+     <Border Name="IssueBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="#FFF2EF" Padding="7,2">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Name="IssuePrev" Click="PreviousIssue" Content="&#xE70E;" FontFamily="Segoe MDL2 Assets" ToolTip="Shift+F8"/>
+        <Button Name="IssueNext" Click="NextIssue" Content="&#xE70D;" FontFamily="Segoe MDL2 Assets" ToolTip="F8"/>
+       </StackPanel>
+       <TextBlock Name="IssueCount" Margin="5,0,3,0" Foreground="#AA3731" FontWeight="SemiBold" VerticalAlignment="Center"/>
+       <Button Name="IssueLink" Click="OpenIssue" HorizontalContentAlignment="Stretch" Padding="7,4">
+        <TextBlock Name="IssueText" Foreground="#932B24" TextTrimming="CharacterEllipsis"/>
+       </Button>
       </DockPanel>
      </Border>
      <TextBox Name="Log" IsReadOnly="True" BorderThickness="0" FontFamily="Cascadia Mono,Consolas,Microsoft YaHei UI"

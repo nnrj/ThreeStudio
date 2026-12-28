@@ -118,7 +118,11 @@ public static class Tools
     {
         string exe = Path.Combine(output, p.Name + ".exe");
         string sdk = Sdk;
-        string code = Languages.Generate(p, sdk);
+        var generated = Languages.GenerateWithLocations(p, sdk);
+        string source = p.Language switch
+        {
+            "java" => "App.java", "python" => Path.Combine(output, "app.py"), _ => "app." + Languages.ById(p.Language).Extension
+        };
         bool native = p.Language is "c" or "cpp" or "asm" or "rust";
         // Link outside the published directory. Only the native executable,
         // with its Windows manifest embedded, belongs in a standalone build.
@@ -130,14 +134,19 @@ public static class Tools
             string? searchPath = name is "csc" or "vbc" ? Framework : path;
             string tool = Find(name + ".exe", searchPath) ?? throw new FileNotFoundException("Missing: " + name + ".exe");
             log(Path.GetFileName(tool) + " · " + p.SourceFile);
-            string result = await Execute(tool, args, work, env, cancel);
-            if (!string.IsNullOrEmpty(result)) log(result);
+            try
+            {
+                string result = await Execute(tool, args, work, env, cancel);
+                if (!string.IsNullOrEmpty(result)) log(result);
+            }
+            catch (InvalidOperationException error)
+            {
+                var locations = generated.Diagnostics(error.Message,Path.GetFileName(source));
+                if (locations.Count == 0) throw;
+                throw new CompilationException(error, locations);
+            }
         }
-        string source = p.Language switch
-        {
-            "java" => "App.java", "python" => Path.Combine(output, "app.py"), _ => "app." + Languages.ById(p.Language).Extension
-        };
-        await File.WriteAllTextAsync(Path.Combine(work, source), code, new UTF8Encoding(p.Language is "vbnet" or "csharp"), cancel);
+        await File.WriteAllTextAsync(Path.Combine(work, source), generated.Text, new UTF8Encoding(p.Language is "vbnet" or "csharp"), cancel);
         string start = Path.Combine(sdk, "start.obj"), lib = Path.Combine(sdk, "ThreeUI.lib");
         switch (p.Language)
         {

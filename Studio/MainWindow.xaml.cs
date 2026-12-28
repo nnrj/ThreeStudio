@@ -18,11 +18,11 @@ public partial class MainWindow : Window
     readonly StudioSettings settings;
     Project project = Project.Create("HelloApp", "cpp", true);
     string? directory, diskRevision, selected, outDir;
-    record EditState(Project Project, string FormId, string? Selection);
+    record EditState(Project Project, string FormId, string? Selection, string File);
     readonly List<EditState> undo = [], redo = [];
     string formId = Project.Main;
     IFormLayout ActiveForm => project.Form(formId);
-    EditState Current => new(project, formId, selected);
+    EditState Current => new(project, formId, selected, sourceFile);
     readonly List<Button> tabs = [];
     Button undoButton = null!, redoButton = null!, stopButton = null!, folderButton = null!;
     Button nextButton = null!, continueButton = null!, pauseButton = null!;
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         pauseButton = ActionButton(OutputActions, "\uE769", "Pause", "", () => breakNext = true);
         folderButton = ActionButton(OutputActions, "\uE8B7", "Folder", "", () =>
             Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { outDir! }, UseShellExecute = false }));
-        ActionButton(OutputActions, "\uE894", "Clear", "", Log.Clear);
+        ActionButton(OutputActions, "\uE894", "Clear", "", () => { Log.Clear(); ClearIssues(); });
         tabs.Clear();
         void AddTab(string icon, string key, int index) =>
             tabs.Add(ActionButton(Tabs, icon, key, "", () => ChangeTab(index), true));
@@ -134,6 +134,8 @@ public partial class MainWindow : Window
         ActionButton(InspectorTools, "\uE74D", "Delete", "Del", DeleteSelected);
         AddFormButton.ToolTip = T("AddForm") + "  ·  Ctrl+Shift+N";
         System.Windows.Automation.AutomationProperties.SetName(AddFormButton, T("AddForm"));
+        AddModuleButton.ToolTip = T("AddModule") + "  ·  Ctrl+Shift+M";
+        System.Windows.Automation.AutomationProperties.SetName(AddModuleButton,T("AddModule"));
         MakeToolbox();
         StyleTabs();
     }
@@ -219,11 +221,11 @@ public partial class MainWindow : Window
         {
             if (!project.Layouts().Any(f => f.Id == formId)) formId = Project.Main;
             if (!ActiveForm.Controls.Any(c => c.Id == selected)) selected = null;
+            if (!project.Sources().Any(s => s.File == sourceFile)) sourceFile = project.SourceFile;
             DrawFormTabs();
             DrawForm();
             MakeTree();
             if (!keepProps) ShowProperties();
-            if (!codeDirty && Source.Text != project.Code) Source.Text = project.Code;
             SetUpEditor();
             if (tab != 2 || Description.Text == baseJson)
             {
@@ -235,7 +237,7 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    void Commit(Project candidate, bool keepProps = false, TreeTarget? switchTo = null)
+    void Commit(Project candidate, bool keepProps = false, TreeTarget? switchTo = null, string? openFile = null)
     {
         candidate.Validate();
         if (Wire.Revision(candidate) != Wire.Revision(project))
@@ -245,6 +247,7 @@ public partial class MainWindow : Window
             redo.Clear();
             project = candidate;
             if (switchTo != null) (formId, selected) = switchTo;
+            if (openFile != null) sourceFile = openFile;
         }
         Render(keepProps);
     }
@@ -254,7 +257,8 @@ public partial class MainWindow : Window
     void SourceChanged(object sender, TextChangedEventArgs e)
     {
         if (drawing || Source == null) return;
-        codeDirty = Source.Text != project.Code;
+        codeDirty = Source.Text != project.ReadCode(sourceFile);
+        RefreshErrorLines();
         UpdateStatus();
     }
     void Flush()
@@ -262,7 +266,7 @@ public partial class MainWindow : Window
         if (codeDirty)
         {
             var next = project.Copy();
-            next.Code = Source.Text;
+            next.SetCode(sourceFile,Source.Text);
             next.Validate();
             codeDirty = false;
             Commit(next, keepProps: PropsChanged);
@@ -271,17 +275,18 @@ public partial class MainWindow : Window
         {
             var next = Wire.Parse(Description.Text);
             if (next.Language != project.Language) throw new InvalidDataException(T("NewProject") + " · " + T("Language"));
-            next.Code = project.Code;
             next.Validate();
+            next.RestoreSources(project);
             baseJson = Description.Text;
             Commit(next);
         }
         if (PropsChanged) CommitProperties();
     }
     void ApplyJson(object sender, RoutedEventArgs e) => Guard(() => { Flush(); ChangeTab(0); });
-    void ChangeTab(int index)
+    void ChangeTab(int index, string? file = null)
     {
         Flush();
+        if (index == 1) sourceFile = file ?? (tab == 0 ? project.FileFor(formId) : sourceFile);
         tab = index;
         StyleTabs();
         Render();
@@ -295,7 +300,7 @@ public partial class MainWindow : Window
         var source = forward ? redo : undo;
         if (source.Count == 0) return;
         (forward ? undo : redo).Add(Current);
-        (project,formId,selected) = source[^1];
+        (project,formId,selected,sourceFile) = source[^1];
         source.RemoveAt(source.Count - 1);
         Render();
     }
@@ -303,6 +308,10 @@ public partial class MainWindow : Window
     {
         project = value;
         formId = Project.Main;
+        sourceFile = value.SourceFile;
+        loadedSource = "";
+        filePositions.Clear();
+        ClearIssues();
         diskRevision = Wire.Revision(value);
         directory = path;
         selected = outDir = null;
@@ -418,6 +427,7 @@ public partial class MainWindow : Window
             return;
         }
         UpdateStatus("Build");
+        ClearIssues();
         Write($"› {T("Build")}   {snapshot.Name}  ·  {Languages.ById(snapshot.Language).Name}");
         try
         {
@@ -445,6 +455,12 @@ public partial class MainWindow : Window
             UpdateStatus("Done");
         }
         catch (OperationCanceledException) { UpdateStatus("Stop"); }
+        catch (CompilationException error)
+        {
+            UpdateStatus("Error");
+            Write(error.Message);
+            ShowIssues(snapshot,error.Diagnostics);
+        }
         catch (Exception error) { UpdateStatus("Error"); Write(error.Message); }
         finally
         {
@@ -510,7 +526,10 @@ public partial class MainWindow : Window
         bool inEditor = tab is 1 or 2;
         Action? action = e.Key switch
         {
-            Key.F when ctrl && inEditor => OpenFind,
+            Key.M when ctrl && shift => AddModule,
+            Key.Tab when ctrl && tab == 1 => () => CycleSource(shift),
+            Key.F8 when issues.Count > 0 => () => VisitIssue(shift ? -1 : 1),
+            Key.F when ctrl && inEditor => () => OpenFind(shift),
             Key.Escape when inEditor && FindBar.IsVisible => HideFind,
             Key.F3 when inEditor => () => { if (!FindBar.IsVisible) OpenFind(); FindText(shift); },
             Key.N when ctrl && shift => AddForm,

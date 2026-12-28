@@ -12,7 +12,7 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.2 · Windows x64
+            ThreeStudio 0.3 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
@@ -21,8 +21,11 @@ try
             three set <directory> --id go --text "Go"
             three form <directory> [--form MainForm] --title Hello --width 640
             three preview <directory> [--form Options]
-            three bind|remove <directory> --id go
-            three code <directory> --file events.cpp
+            three add-module <directory> --source Options.cpp [--form Options] [--file existing.cpp]
+            three remove-module <directory> --source Options.cpp
+            three bind <directory> --id go [--source Options.cpp]
+            three remove <directory> --id go
+            three code <directory> --file events.cpp [--source Options.cpp]
             three test <directory> --steps steps.json
             three tools | discover
             three json [request.json | -]     One UTF-8 request from file or stdin
@@ -44,6 +47,16 @@ try
                            : JsonSerializer.Serialize(result, Wire.Json));
     return 0;
 }
+catch (CompilationException error)
+{
+    if (json) Console.WriteLine(JsonSerializer.Serialize(new { ok = false, error = error.Message, diagnostics = error.Diagnostics }, Wire.Compact));
+    else
+    {
+        Console.Error.WriteLine(error.Message);
+        foreach (var item in error.Diagnostics) Console.Error.WriteLine($"{item.File}({item.Line},{item.Column})  {item.Message}");
+    }
+    return 1;
+}
 catch (Exception error)
 {
     if (json) Console.WriteLine(JsonSerializer.Serialize(new { ok = false, error = error.Message }, Wire.Compact));
@@ -58,6 +71,7 @@ static JsonObject Parse(string[] tokens)
         "new" => "project.create", "inspect" => "project.get", "check" => "project.check",
         "add" => "component.add", "set" => "component.set", "remove" => "component.remove",
         "form" => "form.set", "add-form" => "form.add", "remove-form" => "form.remove",
+        "add-module" => "module.add", "remove-module" => "module.remove",
         "bind" => "event.bind", "code" => "code.set",
         "test" => "app.test",
         "preview" => "preview.run", "build" => "build.run", "run" => "app.run", "debug" => "debug.run",
@@ -77,6 +91,7 @@ static JsonObject Parse(string[] tokens)
         switch (name)
         {
             case "lang": values["language"] = value; break;
+            case "source": values["file"] = value; break;
             case "file": values["code"] = File.ReadAllText(value); break;
             case "steps": values["steps"] = JsonNode.Parse(File.ReadAllText(value)); break;
             case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;

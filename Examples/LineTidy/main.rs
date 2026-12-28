@@ -1,19 +1,17 @@
 use std::collections::HashSet;
 
 fn on_clean() {
-    let trim = value("trim") != 0;
-    let skip = value("skipBlank") != 0;
-    let unique = value("unique") != 0;
+    let settings = options();
     let source = text("input");
     let mut seen = HashSet::new();
     let mut lines = Vec::new();
     for line in source.lines() {
-        let line = if trim { line.trim() } else { line };
-        if skip && line.trim().is_empty() { continue; }
-        if unique && !seen.insert(line) { continue; }
+        let line = if settings.trim { line.trim() } else { line };
+        if settings.skip_blank && line.trim().is_empty() { continue; }
+        if settings.unique && !seen.insert(line) { continue; }
         lines.push(line);
     }
-    if value("sortLines") != 0 { lines.sort_unstable(); }
+    if settings.sort_lines { lines.sort_unstable(); }
     set_text("output", &lines.join("\r\n"));
     set_text("summary", &format!("整理结果  ·  {} 行", lines.len()));
     enable("replace", true);

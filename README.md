@@ -1,4 +1,4 @@
-# ThreeStudio 0.2.0
+# ThreeStudio 0.3.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -20,6 +20,9 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | --- | --- |
 | New project / Open `project.three` | Ctrl+N / Ctrl+O |
 | Add a form | Ctrl+Shift+N |
+| Add a source module / Switch source files | Ctrl+Shift+M / Ctrl+Tab |
+| Search all source files in Code | Ctrl+Shift+F |
+| Jump to a compiler error / Previous error | F8 / Shift+F8 |
 | Find in Code or JSON / Next / Previous | Ctrl+F / F3 / Shift+F3 |
 | Save / Save a copy | Ctrl+S / Ctrl+Shift+S |
 | Native preview / Build and run / Build | F4 / F5 / F6 |
@@ -33,7 +36,13 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 
 Press **Ctrl+N** and choose **Two forms · greeting and result**. Select the `go` button on `MainForm`. Its **After click** property opens `ResultForm` after the handler updates the greeting. **F4** previews the selected form and its links without executing event code. **F5** starts the app from `MainForm`. In the code editor, use the list above the line numbers to jump between handlers. With **F9** and **F10**, watch which windows open and which values change during each event.
 
-For a working example, copy `Examples/LineTidy` to a writable directory and open its [project.three](./Examples/LineTidy/project.three). Change the sorting and deduplication options in the second window and watch the result update in the first. See the [Rust source](./Examples/LineTidy/main.rs), [test steps](./Examples/LineTidy/steps.json) and [guide to multiple forms](./docs/en/forms.md).
+For a working example, copy `Examples/LineTidy` to a writable directory and open its [project.three](./Examples/LineTidy/project.three). Change the sorting and deduplication options in the second window and watch the result update in the first. See the [text processing code](./Examples/LineTidy/main.rs), [options module](./Examples/LineTidy/Options.rs), [test steps](./Examples/LineTidy/steps.json) and [guide to multiple forms](./docs/en/forms.md).
+
+## Organize code by form
+
+Select a form and press **Ctrl+Shift+M**. Give the module a file name such as `Options.rs` for Rust. Choose the form whose new handlers should go there, or choose **Shared code** for helpers. Double-click a control to create a handler or open its existing definition. Excluding a module leaves its saved file on disk. Add the same name again to reopen it.
+
+When a build fails, click a location above Output or press **F8**. ThreeStudio opens the source file and marks the line in the margin. Compiler errors without a recognized source location stay in Output. If you edit a file after the build, compile again to refresh its locations.
 
 ## Projects and toolchains
 
@@ -50,7 +59,7 @@ The IDE uses WPF on .NET 10. The designer shows representations of controls. Bot
 
 ThreeStudio looks for Inno Setup on PATH and in common installation directories. You can also specify ISCC.exe in Settings. Distribute the entire bin folder, or use a ZIP or installer to include its contents. Installers let users choose a destination. They do not bundle or download .NET, Python or Java runtimes.
 
-A project contains `project.three` (UTF-8 JSON, schema 1) and one `main.*` event source file. During a build, ThreeStudio inserts your code into a language template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release) and generates an entry point and event dispatcher. Avoid defining another entry point. The layout and code are saved separately. Check references in your source when renaming controls. **Save a copy** writes the layout and event source only. Copy external models separately.
+A project contains `project.three` (UTF-8 JSON, schema 1), `main.*` and optional source files listed in `modules`. All sources live in the project directory and use the same language. ThreeStudio inserts the main file and then each module in list order into a single template (`Sdk/*.in` in the source tree, `sdk/*.in` in a release). All files share a scope. For C and C++, declare functions before calling them. The template generates the entry point and event dispatcher. Check references in your code when renaming controls. **Save a copy** writes the layout and all included source files. Copy external models separately.
 
 - The project's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. Each form's `title` is the visible caption and supports Unicode. Control IDs must be unique across the project.
 - Coordinates are logical pixels at 96 DPI. Set `stretchX` or `stretchY` to resize a control with its form. Combo boxes and list boxes use `|` to separate items in `text`, with a zero-based index in `value`.
@@ -111,7 +120,9 @@ Use `discover` to list operations and parameters. `project.get` returns the proj
 }
 ```
 
-The built-in AI assistant is optional. In Settings, enter a full Chat Completions-compatible HTTPS endpoint or a loopback HTTP address, a model name and the name of an environment variable holding your token. Only when you submit a request does ThreeStudio send your instructions, form layout, event source, component API and template to that endpoint. Review the proposed edits before applying them. You can undo them. Inspect generated code before running it. Builds and tests run with your local permissions, so use trusted projects only.
+Use `add-module` and `remove-module` to manage additional files. For example, `three code "$HOME\HelloRust" --source Helpers.rs --file updated.rs` replaces the contents of an existing `Helpers.rs` module with the contents of `updated.rs`. JSON clients can read `result.moduleCode` and use `code.set` with `file` to target one module. A failed build may include a `diagnostics` array with file names, one-based line and column numbers, and compiler messages.
+
+The built-in AI assistant is optional. In Settings, enter a full Chat Completions-compatible HTTPS endpoint or a loopback HTTP address, a model name and the name of an environment variable holding your token. Only when you submit a request does ThreeStudio send your instructions, form layout, all included source files, component API and template to that endpoint. Review the proposed edits before applying them. You can undo them. Inspect generated code before running it. Builds and tests run with your local permissions, so use trusted projects only.
 
 ## Build from source
 
@@ -128,7 +139,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## Current scope
 
-Each project supports up to 32 modeless windows and 1,024 controls sharing one event source file. Existing single-form projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
+Each project supports up to 32 modeless windows and 1,024 controls. Existing single-file projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and full 3D rendering are not yet available. Release binaries are unsigned.
 
 ## License
 

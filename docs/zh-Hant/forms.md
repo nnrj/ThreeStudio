@@ -13,7 +13,7 @@
 
 按 **Ctrl+Shift+N** 新增表單，將表單 ID 改為 `Options` 並套用。回到 `MainForm` 新增按鈕，將 **按一下後** 設為 `Options`。在 `Options` 新增另一個按鈕，選取 **隱藏目前表單**（`@hide`）。執行時，按一下次要視窗標題列的關閉按鈕也會隱藏視窗。再次開啟仍會保留輸入的值，直到結束程式。
 
-所有表單共用一份事件程式碼，控制項 ID 在整個專案中必須唯一。選項表單隱藏時，主表單仍可透過 ID 讀取選項。請參考 [LineTidy 專案](../../Examples/LineTidy/project.three)、[Rust 程式碼](../../Examples/LineTidy/main.rs)和[測試步驟](../../Examples/LineTidy/steps.json)。下列函式都接收一個表單 ID。
+控制項 ID 在整個專案中必須唯一。選項表單隱藏時，主表單仍可透過 ID 讀取選項。請參考 [LineTidy 專案](../../Examples/LineTidy/project.three)、[Rust 程式碼](../../Examples/LineTidy/main.rs)和[測試步驟](../../Examples/LineTidy/steps.json)。下列函式都接收一個表單 ID。
 
 | 語言 | 顯示 | 隱藏 | 查詢是否顯示 |
 | --- | --- | --- | --- |
@@ -51,6 +51,24 @@
 ```powershell
 .\three.exe test "$HOME\HelloForms" --steps "$HOME\HelloForms\steps.json" --json
 ```
+
+## 依表單拆分事件程式碼
+
+開啟上述 Rust 專案，選取 `ResultForm`，按 **Ctrl+Shift+M**。建立 `ResultForm.rs`，關聯的表單保留為 `ResultForm`。回到設計工具，按兩下 **Back** 按鈕。新產生的事件處理函式會寫入新檔案，既有函式仍保留在原處。若要存放共用函式，請在新增模組時選擇「共用程式碼」。
+
+按 **Ctrl+Tab** 切換檔案。在程式碼頁面按 **Ctrl+Shift+F** 搜尋所有原始檔。按一下編譯錯誤或按 **F8** 跳至出錯位置。原始碼變更後請重新編譯。從專案排除模組會保留已儲存的檔案。
+
+編譯時，ThreeStudio 先放入 `main.rs`，再依 `project.three` 的順序加入各模組。所有檔案共用同一個作用域。LineTidy 的 [Options.rs](../../Examples/LineTidy/Options.rs) 會讀取選項，還原預設值後呼叫 [main.rs](../../Examples/LineTidy/main.rs) 的 `on_clean`，立即更新結果。
+
+若要透過 PowerShell 新增模組，請在剛建立的 `HelloForms` 專案中執行下列命令。請先確認尚未在設計工具中新增模組。
+
+```powershell
+.\three.exe add-module "$HOME\HelloForms" --source ResultForm.rs --form ResultForm
+.\three.exe bind "$HOME\HelloForms" --id back
+.\three.exe inspect "$HOME\HelloForms" --json
+```
+
+JSON 用戶端可以呼叫 `module.add`、`module.remove` 和 `event.bind`。用 `code.set` 更新程式碼時，透過 `file` 指定檔案。`project.get` 會傳回主檔案的內容 `code` 和其他檔案的內容 `moduleCode`。編譯器能定位的錯誤會列在 `diagnostics` 陣列中，每筆包含 `file`、`line`、`column` 和 `message`。
 
 ---
 

@@ -146,6 +146,7 @@ public partial class MainWindow
     }
 
     sealed record TreeTarget(string FormId, string? ControlId = null);
+    sealed record SourceTarget(string File);
     void MakeTree()
     {
         Explorer.Items.Clear();
@@ -168,11 +169,14 @@ public partial class MainWindow
             }
             if (layout.Id == formId && selected == null && tab == 0) form.IsSelected = true;
         }
-        var code = Node("\uE943",project.SourceFile,"code");
+        foreach (var (file,_) in project.Sources())
+        {
+            var code = Node("\uE943",file,new SourceTarget(file));
+            root.Items.Add(code);
+            if (tab == 1 && file == sourceFile) code.IsSelected = true;
+        }
         var json = Node("\uE8A5",ProjectStore.FileName,"json");
-        root.Items.Add(code);
         root.Items.Add(json);
-        if (tab == 1) code.IsSelected = true;
         if (tab == 2) json.IsSelected = true;
     }
 
@@ -183,7 +187,7 @@ public partial class MainWindow
         {
             switch (node.Tag)
             {
-                case "code": ChangeTab(1); break;
+                case SourceTarget code: ChangeTab(1,code.File); break;
                 case "json": ChangeTab(2); break;
                 case TreeTarget target: ActivateForm(target.FormId,target.ControlId); break;
             }
@@ -217,7 +221,7 @@ public partial class MainWindow
         Flush();
         var c = project.Find(id);
         if (c.Event == "") return;
-        if (Languages.HandlerOffset(project,c.Handler) < 0) Edit("event.bind",new { id });
+        if (Languages.FindHandler(project,c.Handler) == null) Edit("event.bind",new { id });
         GoToHandler(formId,id);
     }
     void Nudge(Key key, bool fast)

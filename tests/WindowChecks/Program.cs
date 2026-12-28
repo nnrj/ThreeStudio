@@ -44,6 +44,8 @@ internal static class Program
     {
         var dir = Path.Combine(root,Guid.NewGuid().ToString("N"));
         var demo = Project.Create("Greeting","rust",true,true);
+        demo.Modules = [new() { File = "Greeting.rs", Form = "MainForm", Code = demo.Code }];
+        demo.Code = "// on_go is defined in Greeting.rs\n";
         demo.Title = "Test " + Guid.NewGuid().ToString("N");
         demo.Form("ResultForm").Title = demo.Title + " Result";
         ProjectStore.Save(dir,demo,null);
@@ -70,7 +72,8 @@ internal static class Program
             Until(() => IsWindowVisible(main = FindWindow("ThreeUI.Form",demo.Title)), "launch debug app");
             Check(PostMessage(main,0x0111,104,0), "send WM_COMMAND");
             Until(() => output[0].IsEnabled, "first pause");
-            Check(Find<DockPanel>("WatchPane").IsVisible && Find<TextBox>("Source").SelectedText == "on_go",
+            Check(Find<DockPanel>("WatchPane").IsVisible && Find<TextBox>("Source").SelectedText == "on_go" &&
+                Find<TextBox>("Source").Text.Contains("fn on_go"),
                 "watch and event source");
             Click(output[0]);
             Until(() => output[0].IsEnabled && Find<TextBlock>("WatchEvent").Text.Contains(L.T("AfterEvent")), "second pause");
@@ -82,6 +85,21 @@ internal static class Program
             Check(PostMessage(main,0x0010,0,0), "close main window");
             Until(() => !actions[11].IsEnabled,"debug process exit");
             Check(!Find<DockPanel>("WatchPane").IsVisible,"restore properties");
+            var source = Find<TextBox>("Source");
+            source.AppendText("\ncompile_error!(\"Check this line\");\n");
+            Click(actions[9]);
+            Click((Button)Find<StackPanel>("SourceTabs").Children[0]);
+            Until(() => !actions[11].IsEnabled,"compile with an invalid extra module");
+            Check(Find<Border>("IssueBar").IsVisible && Find<TextBlock>("IssueText").Text.Contains("Greeting.rs") &&
+                Find<TextBlock>("IssueText").Text.Contains("Check this line"),
+                "source diagnostic");
+            Click(Find<Button>("IssueLink"));
+            Check(source.SelectedText.Contains("compile_error!"),"jump to the error in the other file");
+            Render(window,Path.Combine(root,"diagnostic.png"));
+            source.AppendText("// changed");
+            Click(Find<Button>("IssueLink"));
+            Check(Find<TextBox>("Log").Text.Contains(L.T("RebuildForErrors")),"skip stale diagnostics");
+            Console.WriteLine("Cross-module event debug and compiler navigation OK");
         }
         finally
         {
@@ -100,7 +118,7 @@ internal static class Program
                 messages[0].GetProperty("content").GetString()!.Contains("fn on_go") &&
                 messages[1].GetProperty("content").GetString() == "Update caption", "AI request");
             string content = Invalid ? """[{"op":"build.run","args":{}}]"""
-                : """[{"op":"form.set","args":{"title":"Reviewed"}},{"op":"form.add","args":{"id":"Prefs"}},{"op":"component.set","args":{"id":"go","properties":{"targetForm":"Prefs"}}}]""";
+                : """[{"op":"form.set","args":{"title":"Reviewed"}},{"op":"form.add","args":{"id":"Prefs"}},{"op":"module.add","args":{"file":"Prefs.rs","form":"Prefs","code":"fn init() {}"}},{"op":"component.set","args":{"id":"go","properties":{"targetForm":"Prefs"}}}]""";
             return new HttpResponseMessage
             {
                 Content = JsonContent.Create(new { choices = new[] { new { message = new { content } } } })
@@ -115,7 +133,8 @@ internal static class Program
         var project = Project.Create("Original","rust",true);
         var edits = await Assistant.Propose(settings,project,"Update caption",CancellationToken.None,http);
         var changed = Operations.Apply(project,edits);
-        Check(project.Title == "Original" && project.Forms == null && changed.Title == "Reviewed" &&
+        Check(project.Title == "Original" && project.Forms == null && project.Modules == null &&
+            changed.ReadCode("Prefs.rs") == "fn init() {}" && changed.Title == "Reviewed" &&
             changed.Form("Prefs").Title == "Prefs" && changed.Find("go").TargetForm == "Prefs", "proposal preview");
         model.Invalid = true;
         try
@@ -130,6 +149,13 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        var cpp = Project.Create("Prototype","cpp",true);
+        Check(Languages.HandlerOffset(cpp,"on_go") == cpp.Code.IndexOf("on_go",StringComparison.Ordinal),
+            "single-file handler offset");
+        cpp.Modules = [new() { File = "Events.cpp", Code = cpp.Code }];
+        cpp.Code = "void on_go();\n";
+        Check(Languages.FindHandler(cpp,"on_go")?.File == "Events.cpp" && Languages.HandlerOffset(cpp,"on_go") == -1,
+            "prefer module definition over a forward declaration");
         var root = Path.GetFullPath(args[0]);
         Directory.CreateDirectory(root);
         CheckAssistant().GetAwaiter().GetResult();
@@ -194,6 +220,24 @@ internal static class Program
             Properties().ElementAt(1).Text = "Preferences";
             Click(inspector.Children.OfType<Button>().First());
             Check(caption.Text == "Preferences", "rename secondary form");
+            if (lang == "en") File.WriteAllText(Path.Combine(dir,"Options.rs"),"// existing source");
+            Click(tabs[1]);
+            window.Dispatcher.InvokeAsync(() =>
+            {
+                var dialog = Application.Current.Windows.OfType<Window>().Single(w => w.Owner == window);
+                var buttons = ((DockPanel)dialog.Content).Children.OfType<StackPanel>().Single();
+                Click(buttons.Children.OfType<Button>().Single(b => b.IsDefault));
+            },DispatcherPriority.ApplicationIdle);
+            Click(Find<Button>("AddModuleButton"));
+            var files = Find<StackPanel>("SourceTabs");
+            Check(files.Children.Count == 2 && source.Text == (lang == "en" ? "// existing source" : "") &&
+                !source.CanUndo,"new or existing file and independent editor history");
+            source.Text = "// Preferences";
+            Click((Button)files.Children[0]);
+            Check(source.Text.Contains("fn on_go") && !source.CanUndo,"switch module");
+            Click((Button)files.Children[1]);
+            Check(source.Text == "// Preferences","restore pending edit");
+            Click(tabs[0]);
             Click(tools[1]);
             string originalId = Properties().First().Text;
             Properties().First().Text = "accept";
@@ -218,8 +262,10 @@ internal static class Program
             Click(Find<Button>("FindCode"));
             var query = Find<TextBox>("Query");
             query.Text = "ON_ACCEPT";
+            Check(Find<TextBlock>("FindResult").Text == L.T("NoMatch"),"find in current module only");
+            Find<CheckBox>("FindAllSources").IsChecked = true;
             Click(Find<Button>("FindNext"));
-            Check(source.SelectedText == "on_accept","find and wrap");
+            Check(source.SelectedText == "on_accept" && source.Text.Contains("Preferences"),"search all files");
             query.Text = "no-such-handler";
             Check(Find<TextBlock>("FindResult").Text == L.T("NoMatch"),"missing search term");
             query.Text = "fn ";
@@ -233,6 +279,15 @@ internal static class Program
             Click(inspector.Children.OfType<Button>().First());
             Click(actions[2]);
             var reloaded = ProjectStore.Load(dir);
+            Check(reloaded.FileFor("Options") == "Options.rs" && reloaded.ReadCode("Options.rs").Contains("fn on_accept") &&
+                !reloaded.Code.Contains("fn on_accept"), "save per-form source on disk");
+            Click(tabs[2]);
+            var layout = Wire.Parse(json.Text);
+            layout.Title = "Layout with modules";
+            json.Text = Wire.Describe(layout);
+            Click(tabs[0]);
+            Click(actions[2]);
+            Check(ProjectStore.Load(dir).ReadCode("Options.rs") == reloaded.ReadCode("Options.rs"),"JSON keeps module contents");
             Check(reloaded.Find("go").TargetForm == "Options" && reloaded.Find("accept").TargetForm == Project.Hide,
                 "round trip of click navigation");
             Click((Button)formTabs.Children[1]);
@@ -260,6 +315,9 @@ internal static class Program
                 Render(window,Path.Combine(root,"line-tidy.png"));
                 Click((Button)formTabs.Children[1]);
                 Render(window,Path.Combine(root,"options.png"));
+                Click(tabs[1]);
+                Check(source.Text.Contains("fn on_defaults") && source.Text.Contains("fn options"), "example module");
+                Render(window,Path.Combine(root,"modules.png"));
             }
             window.Close();
             Console.WriteLine(lang + " OK");

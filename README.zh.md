@@ -1,4 +1,4 @@
-# ThreeStudio 0.2.0
+# ThreeStudio 0.3.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -20,6 +20,9 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | --- | --- |
 | 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
 | 添加窗体 | Ctrl+Shift+N |
+| 添加源码模块 / 切换源文件 | Ctrl+Shift+M / Ctrl+Tab |
+| 在代码页搜索所有源文件 | Ctrl+Shift+F |
+| 定位编译错误 / 上一处错误 | F8 / Shift+F8 |
 | 在代码或 JSON 中查找 / 下一处 / 上一处 | Ctrl+F / F3 / Shift+F3 |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S |
 | 原生预览 / 编译运行 / 编译 | F4 / F5 / F6 |
@@ -33,7 +36,13 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 
 按 **Ctrl+N** 选择 **双窗体 · 问候与结果**。选中 `MainForm` 的 `go` 按钮，查看属性中的 **点击后**。运行时，事件代码会先更新问候语，再打开 `ResultForm`。按 **F4** 可以从当前窗体预览跳转，不执行事件代码。按 **F5** 从主窗体运行整个应用。在代码编辑器顶部的列表里可以跨窗体跳转到事件函数。按 **F9** 调试，用 **F10** 对照事件前后的窗体状态和控件值。
 
-想试试实际工具，可以把 `Examples/LineTidy` 整个目录复制到可写位置，打开其中的 [project.three](./Examples/LineTidy/project.three)。运行后在“整理选项”窗口勾选排序或去重，主窗口就会更新结果。可查看 [Rust 源码](./Examples/LineTidy/main.rs)、[测试步骤](./Examples/LineTidy/steps.json)和[多窗体指南](./docs/zh-Hans/forms.md)。
+想试试实际工具，可以把 `Examples/LineTidy` 整个目录复制到可写位置，打开其中的 [project.three](./Examples/LineTidy/project.three)。运行后在“整理选项”窗口勾选排序或去重，主窗口就会更新结果。可查看[文本处理代码](./Examples/LineTidy/main.rs)、[选项模块](./Examples/LineTidy/Options.rs)、[测试步骤](./Examples/LineTidy/steps.json)和[多窗体指南](./docs/zh-Hans/forms.md)。
+
+## 按窗体组织代码
+
+选中窗体，按 **Ctrl+Shift+M** 添加模块。为文件命名，例如 Rust 工程里的 `Options.rs`。选择关联窗体后，双击该窗体上的控件，新建的事件函数会写入这个文件，已有函数会直接跳到原来的定义。共用函数可以放进“公共代码”模块。从工程里排除模块会保留已保存的文件，重新添加同名模块即可载入。
+
+编译失败时，点击输出面板上方的错误提示，或按 **F8** 跳到出错的源文件。行号旁会标出位置。无法识别源码位置的错误仍会在输出面板显示。修改源码后，请重新编译以更新错误位置。
 
 ## 工程与编译环境
 
@@ -50,7 +59,7 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 
 安装包使用 Inno Setup。自动检测 PATH 和常用目录，也可在设置里指定 ISCC.exe。发布项目时保留整个 bin 目录，使用 ZIP 或安装包可一次包含其中所有文件。安装包允许自选目录，不会内置或下载 .NET、Python 和 Java 运行时。
 
-每个工程由 `project.three`（UTF-8 JSON，schema 1）和一份 `main.*` 事件代码组成。编译时将事件嵌入语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`），自动生成入口和分派函数。请避免在事件代码里重复定义入口点。界面和代码分别保存，重命名控件时需要同步检查源代码中的控件 ID。另存为只写出工程及源文件，外部模型请一起复制。
+工程包含 `project.three`（UTF-8 JSON，schema 1）、主源文件 `main.*` 和可选的 `modules` 列表。所有源文件放在工程目录中，使用同一种语言。编译时先放入主文件，再按列表顺序放入各模块，共用一份语言模板（源码中的 `Sdk/*.in`，发行包中的 `sdk/*.in`）和作用域。C 和 C++ 跨文件调用函数时要注意提前声明。模板负责生成入口和事件分派函数。重命名控件时，请核对代码里引用的 ID。另存为会写出工程和所有已加入的源文件，外部模型请一起复制。
 
 - 工程的 `name` 是可执行文件名，使用英文字母开头，可包含数字、下划线和短横线。每个窗体有独立的显示标题 `title`，可以包含中文。控件 ID 在整个工程内必须唯一。
 - 坐标为 96 DPI 下的逻辑像素。stretchX 和 stretchY 使控件随窗体变化调整尺寸。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
@@ -111,7 +120,9 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 }
 ```
 
-内置 AI 助手可选。设置中填写兼容 Chat Completions 的完整 HTTPS 地址或本机回环 HTTP 地址、模型名，以及保存令牌的环境变量名。只有主动发送时才会向该地址提交指令、工程布局、事件代码、组件 API 和模板。返回的编辑操作先预览、确认后应用，可以撤销。请检查生成的源码再运行。编译和测试均会使用本机权限，只对可信工程执行。
+用 `add-module` 和 `remove-module` 添加或排除模块。例如，`three code "$HOME\HelloRust" --source Helpers.rs --file updated.rs` 会用 `updated.rs` 的内容替换工程中已有的 `Helpers.rs`。JSON 客户端可读取 `result.moduleCode`，用 `code.set` 的 `file` 参数指定要修改的文件。编译失败时，`diagnostics` 数组会列出能定位的错误，包括文件名、从 1 开始的行列号和编译器消息。
+
+内置 AI 助手可选。设置中填写兼容 Chat Completions 的完整 HTTPS 地址或本机回环 HTTP 地址、模型名，以及保存令牌的环境变量名。只有主动发送时才会向该地址提交指令、工程布局、工程中所有已加入的源码、组件 API 和模板。返回的编辑操作先预览、确认后应用，可以撤销。请检查生成的源码再运行。编译和测试均会使用本机权限，只对可信工程执行。
 
 ## 从源码构建
 
@@ -128,7 +139,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 
 ## 当前范围
 
-每个工程最多支持 32 个非模态窗体、1,024 个控件，全部窗体共享一份事件源文件。旧版单窗体工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
+每个工程最多支持 32 个非模态窗体、1,024 个控件。旧版单文件工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和完整三维渲染尚未实现。发布包未做代码签名。
 
 ## 开源许可
 

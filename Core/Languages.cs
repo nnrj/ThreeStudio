@@ -46,9 +46,13 @@ public static class Languages
         return header + (sample ? l.Pattern.Replace("@", "on_go").Replace("%", l.Hello) : "");
     }
 
-    public static int HandlerOffset(Project p, string handler)
+    // Older callers use a character offset into the main editor buffer.
+    public static int HandlerOffset(Project p, string handler) =>
+        FindHandler(p,handler) is { } match && match.File == p.SourceFile ? match.Offset : -1;
+
+    public static (string File,int Offset)? FindHandler(Project p, string handler)
     {
-        if (handler.Length == 0) return -1;
+        if (handler.Length == 0) return null;
         var name = "(?<handler>" + Regex.Escape(handler) + ")";
         string signature = p.Language switch
         {
@@ -58,23 +62,39 @@ public static class Languages
             "python" => @"def\s+" + name + @"\s*\(",
             _ => @"(?:(?:static|public|private|internal|inline|final)\s+)*void\s+" + name + @"\s*\("
         };
-        var match = Regex.Match(p.Code, @"^[ \t]*" + signature, RegexOptions.Multiline);
-        if (match.Success) return match.Groups["handler"].Index;
-        // Custom signatures (e.g. macro declarations) are still valid source.
-        match = Regex.Match(p.Code, @"\b" + Regex.Escape(handler) + @"\b");
-        return match.Success ? match.Index : -1;
+        // An earlier file may refer to a handler defined in a later one.
+        if (p.Language is "c" or "cpp") signature += @"(?!\s*(?:void\s*)?\)\s*;)";
+        var definition = new Regex(@"^[ \t]*" + signature, RegexOptions.Multiline);
+        foreach (var (file,code) in p.Sources())
+        {
+            var match = definition.Match(code);
+            if (match.Success) return (file,match.Groups["handler"].Index);
+        }
+        // Also accept custom signatures such as macro declarations.
+        foreach (var (file,code) in p.Sources())
+        {
+            var match = Regex.Match(code, @"\b" + Regex.Escape(handler) + @"\b");
+            if (match.Success) return (file,match.Index);
+        }
+        return null;
     }
 
-    public static void Bind(Project p, Widget c)
+    public static void Bind(Project p, Widget c) => Bind(p,c,null);
+
+    public static void Bind(Project p, Widget c, string? file)
     {
         if (c.Event == "") throw new InvalidDataException("This component has no default event.");
+        file ??= p.FileFor(p.Layouts().First(f => f.Controls.Contains(c)).Id);
+        var code = p.ReadCode(file).TrimEnd();
         if (c.Handler == "") c.Handler = "on_" + c.Id;
         var l = ById(p.Language);
-        if (HandlerOffset(p,c.Handler) < 0)
-            p.Code = p.Code.TrimEnd() + "\n\n" + l.Pattern.Replace("@", c.Handler).Replace("%", l.Example);
+        if (FindHandler(p,c.Handler) == null)
+            p.SetCode(file,(code.Length == 0 ? "" : code + "\n\n") + l.Pattern.Replace("@", c.Handler).Replace("%", l.Example));
     }
 
-    public static string Generate(Project p, string sdk)
+    public static string Generate(Project p, string sdk) => GenerateWithLocations(p,sdk).Text;
+
+    public static GeneratedSource GenerateWithLocations(Project p, string sdk)
     {
         string template = File.ReadAllText(Path.Combine(sdk, p.Language + ".in"));
         var dispatch = new StringBuilder();
@@ -93,7 +113,6 @@ public static class Languages
                 _ => $"        case {i}: {name}(); break;"
             });
         }
-        // Insert source last. Literal template markers inside user code are not substitutions.
-        return template.Replace("/*DISPATCH*/", dispatch.ToString()).Replace("/*CODE*/", p.Code);
+        return new GeneratedSource(p,template.Replace("/*DISPATCH*/", dispatch.ToString()));
     }
 }

@@ -14,6 +14,10 @@
   {"op":"expect","id":"input","properties":{"text":"A\r\nB\r\nB\r\n🌐"}},
   {"op":"click","id":"options"},
   {"op":"expect","id":"sortLines","properties":{"value":1}},
+  {"op":"click","id":"resetOptions"},
+  {"op":"expect","id":"sortLines","properties":{"value":0}},
+  {"op":"expect","id":"unique","properties":{"value":1}},
+  {"op":"expect","id":"output","properties":{"text":"A\r\nB\r\n🌐"}},
   {"op":"closeForm","id":"Options"},
   {"op":"expectForm","id":"Options","visible":false}
 ]

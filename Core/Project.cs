@@ -59,7 +59,7 @@ public sealed class ExtraForm : IFormLayout
     }
 }
 
-public sealed class Project : IFormLayout
+public sealed partial class Project : IFormLayout
 {
     public const string Main = "MainForm";
     public const string Hide = "@hide";
@@ -81,6 +81,7 @@ public sealed class Project : IFormLayout
         var copy = (Project)MemberwiseClone();
         copy.Controls = Controls.Select(w => w.Copy()).ToList();
         copy.Forms = Forms?.Select(f => f.Copy()).ToList();
+        copy.Modules = Modules?.Select(m => m.Copy()).ToList();
         return copy;
     }
 
@@ -213,7 +214,7 @@ public sealed class Project : IFormLayout
                  (target == Hide ? form == this : !Layouts().Any(f => f.Id == target))))
                 throw new InvalidDataException($"Invalid button target: {form.Id}.{c.Id} → {target}");
         }
-        if (Code is null || Code.Contains('\0')) throw new InvalidDataException("Invalid source.");
+        ValidateSources();
     }
 }
 
@@ -226,8 +227,13 @@ public static class Wire
     };
     public static readonly JsonSerializerOptions Compact = new(Json) { WriteIndented = false };
     public static string Describe(Project p) => JsonSerializer.Serialize(p, Json);
-    public static string Revision(Project p) => Convert.ToHexString(SHA256.HashData(
-        Encoding.UTF8.GetBytes(Describe(p) + "\n" + p.Code)));
+    public static string Revision(Project p)
+    {
+        // Keep the existing revision for single-file projects. Encode boundaries
+        // so moving code between modules changes the revision as well.
+        string code = p.Modules == null ? p.Code : JsonSerializer.Serialize(p.Sources().Select(s => s.Code), Compact);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Describe(p) + "\n" + code)));
+    }
     public static Project Parse(string text) => JsonSerializer.Deserialize<Project>(text, Json)
         ?? throw new InvalidDataException("Empty project.");
 }
@@ -240,10 +246,30 @@ public static class ProjectStore
     public static string DirectoryFor(string path) => Path.GetFullPath(File.Exists(path)
         ? Path.GetDirectoryName(Path.GetFullPath(path))! : path);
 
+    static string SourcePath(string directory, string name)
+    {
+        string path = Path.Combine(directory, name);
+        if (File.Exists(path) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            throw new IOException("Expected a regular project file: " + name);
+        return path;
+    }
+
+    public static void ImportModule(string directory, Project project, string file)
+    {
+        Project.CheckFileName(file, project.Language);
+        var module = project.Module(file);
+        string path = Path.GetFullPath(SourcePath(directory,file));
+        module.Code = File.ReadAllText(path, Utf8);
+        module.Imported = (path, module.Code);
+        project.Validate();
+    }
+
     public static Project Load(string directory)
     {
-        var p = Wire.Parse(File.ReadAllText(Path.Combine(directory, FileName), Utf8));
-        p.Code = File.ReadAllText(Path.Combine(directory, p.SourceFile), Utf8);
+        var p = Wire.Parse(File.ReadAllText(SourcePath(directory, FileName), Utf8));
+        p.Validate(); // Validate every relative file name before reading source.
+        foreach (var (file, _) in p.Sources())
+            p.SetCode(file, File.ReadAllText(SourcePath(directory,file), Utf8));
         p.Validate();
         return p;
     }
@@ -252,40 +278,71 @@ public static class ProjectStore
     {
         p.Validate();
         Directory.CreateDirectory(directory);
-        string path = Path.Combine(directory, FileName);
-        string code = Path.Combine(directory, p.SourceFile);
+        string path = SourcePath(directory, FileName);
         using var guard = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite,
             FileShare.None, 1, FileOptions.DeleteOnClose);
-        if (expectedRevision == null)
-        {
-            if (File.Exists(path) || File.Exists(code)) throw new IOException("This folder already contains a project or source file.");
-        }
-        else if (!File.Exists(path) || Wire.Revision(Load(directory)) != expectedRevision)
+        if (expectedRevision == null && File.Exists(path))
+            throw new IOException("This folder already contains a project.");
+        Project? old = File.Exists(path) ? Load(directory) : null;
+        if (expectedRevision != null && (old == null || Wire.Revision(old) != expectedRevision))
             throw new IOException("Project changed on disk. Reopen it or save a copy.");
-        string token = Guid.NewGuid().ToString("N");
-        string backup = code + "." + token + ".bak";
-        string layoutTmp = path + "." + token;
-        string codeTmp = code + "." + token;
-        bool existing = File.Exists(code);
+
+        var previous = old?.Sources().ToDictionary(s => s.File, s => s.Code, StringComparer.OrdinalIgnoreCase) ?? [];
+        var changes = new List<(string Name, string Text, bool Exists)>();
+        foreach (var (file, code) in p.Sources())
+        {
+            string target = SourcePath(directory,file);
+            bool tracked = previous.TryGetValue(file, out var original);
+            if (tracked && code == original) continue;
+            if (!tracked && File.Exists(target))
+            {
+                // Undoing an exclusion may reattach an unchanged file. Never
+                // replace unrelated contents or overwrite a Save As destination.
+                if (old == null) throw new IOException("Source file already exists: " + file);
+                string current = File.ReadAllText(target, Utf8);
+                if (current == code) continue;
+                var imported = p.Module(file).Imported;
+                if (imported == null || !Path.GetFullPath(target).Equals(imported.Value.Path,StringComparison.OrdinalIgnoreCase) ||
+                    current != imported.Value.Text)
+                    throw new IOException("Source file already exists or changed on disk: " + file);
+                tracked = true;
+            }
+            changes.Add((file,code,tracked));
+        }
+        changes.Add((FileName, Wire.Describe(p) + "\n", old != null));
+
+        // Stage all writes before replacing any files. Publish the layout last.
+        // Excluding a module never deletes its file from the user's directory.
+        string stage = Path.Combine(directory,".three-tmp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(stage);
+        var applied = new Stack<(string Target, string? Backup)>();
+        bool retainBackup = false;
         try
         {
-            File.WriteAllText(layoutTmp, Wire.Describe(p) + "\n", Utf8);
-            File.WriteAllText(codeTmp, p.Code, Utf8);
-            if (existing) File.Replace(codeTmp, code, backup);
-            else File.Move(codeTmp, code);
-            try { File.Move(layoutTmp, path, true); }
-            catch
+            foreach (var change in changes)
+                File.WriteAllText(Path.Combine(stage,change.Name),change.Text,Utf8);
+            foreach (var (name, _, exists) in changes)
             {
-                if (existing) File.Move(backup, code, true);
-                else File.Delete(code);
-                throw;
+                string temp = Path.Combine(stage,name);
+                string target = Path.Combine(directory,name);
+                string? backup = exists ? temp + ".bak" : null;
+                if (exists) File.Replace(temp,target,backup);
+                else File.Move(temp,target);
+                applied.Push((target,backup));
             }
-            if (existing) File.Delete(backup);
+        }
+        catch
+        {
+            retainBackup = true;
+            foreach (var (target, backup) in applied)
+                if (backup != null) File.Move(backup,target,true);
+                else File.Delete(target);
+            retainBackup = false;
+            throw;
         }
         finally
         {
-            File.Delete(layoutTmp);
-            File.Delete(codeTmp);
+            if (!retainBackup) Directory.Delete(stage,true);
         }
     }
 }

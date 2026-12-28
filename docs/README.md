@@ -2,7 +2,7 @@
 
 [中文](../README.zh.md) | [English](../README.md) · [MIT](../LICENSE)
 
-| Language | 01 · Start | 02 · Automate | 03 · Publish | 04 · Forms |
+| Language | 01 · Start | 02 · Automate | 03 · Publish | 04 · Forms and modules |
 | --- | --- | --- | --- | --- |
 | English | [Your first tool](./en/README.md) | [CLI and AI automation](./en/automation.md) | [Building and publishing](./en/publishing.md) | [Multiple forms](./en/forms.md) |
 | 简体中文 | [第一个小工具](./zh-Hans/README.md) | [命令行与 AI 自动化](./zh-Hans/automation.md) | [编译与发布](./zh-Hans/publishing.md) | [多窗体](./zh-Hans/forms.md) |

@@ -1,5 +1,5 @@
 #ifndef StudioVersion
-  #define StudioVersion "0.2.0"
+  #define StudioVersion "0.3.0"
 #endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}
@@ -43,6 +43,7 @@ Source: "..\Examples\TextMeter\main.rs"; DestDir: "{app}\Examples\TextMeter"; Fl
 Source: "..\Examples\TextMeter\steps.json"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\LineTidy\project.three"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
 Source: "..\Examples\LineTidy\main.rs"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
+Source: "..\Examples\LineTidy\Options.rs"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
 Source: "..\Examples\LineTidy\steps.json"; DestDir: "{app}\Examples\LineTidy"; Flags: onlyifdoesntexist
 
 [Icons]

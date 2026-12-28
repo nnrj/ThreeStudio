@@ -20,8 +20,10 @@ public static class Operations
             ["component.add"] = "form? (default MainForm), kind, id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm?",
             ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm? }",
             ["component.remove"] = "id",
-            ["event.bind"] = "id (create a default handler if missing)",
-            ["code.set"] = "code (event source for current language)",
+            ["event.bind"] = "id, file? (create a missing handler in this file, the form module or main)",
+            ["module.add"] = "file, form?, code? (additional source file, optional default for new handlers on a form)",
+            ["module.remove"] = "file (exclude a module from the build, leave saved source on disk)",
+            ["code.set"] = "code, file? (replace a source file, default main)",
             ["project.apply"] = "commands [{op,args},...] (atomic edit batch)",
             ["project.check"] = "validate a project or preflight args.commands",
             ["preview.run"] = "form? (default MainForm), native preview with button links but no user code",
@@ -31,6 +33,7 @@ public static class Operations
             ["package.build"] = "portable archive and installer, iscc?", ["tools.list"] = "iscc?"
         },
         forms = "MainForm is the main window. Controls have project-wide unique IDs. Button targetForm opens a form after its handler, @hide hides its own secondary window. Use an empty string to clear.",
+        sources = "code is the main source. moduleCode maps additional filenames to source. Use plain names with the same extension as main, e.g. Options.rs. Build order is main then modules in project order, in one scope.",
         example = new { op = "component.add", project = "Hello", args = new { kind = "Button", id = "ok", text = "OK" } },
         writes = "Supply baseRevision from project.get to guard against stale changes."
     };
@@ -74,6 +77,7 @@ public static class Operations
                             case "id" when form is ExtraForm secondary:
                                 string id = value.GetValue<string>();
                                 foreach (var link in p.AllControls().Where(w => w.TargetForm == secondary.Id)) link.TargetForm = id;
+                                foreach (var m in p.Modules ?? []) if (m.Form == secondary.Id) m.Form = id;
                                 secondary.Id = id;
                                 break;
                             case "title": form.Title = value.GetValue<string>(); break;
@@ -91,6 +95,7 @@ public static class Operations
                     p.Forms!.Remove(removed);
                     if (p.Forms.Count == 0) p.Forms = null;
                     foreach (var link in p.AllControls().Where(w => w.TargetForm == removed.Id)) link.TargetForm = null;
+                    foreach (var m in p.Modules ?? []) if (m.Form == removed.Id) m.Form = null;
                     break;
                 case "component.add":
                     string kind = String(args, "kind");
@@ -107,10 +112,21 @@ public static class Operations
                     p.Layouts().First(f => f.Controls.Contains(itemToRemove)).Controls.Remove(itemToRemove);
                     break;
                 case "event.bind":
-                    Languages.Bind(p, p.Find(String(args, "id")));
+                    Languages.Bind(p, p.Find(String(args, "id")), args["file"]?.GetValue<string>());
+                    break;
+                case "module.add":
+                    (p.Modules ??= []).Add(new CodeModule {
+                        File = String(args,"file"), Form = args["form"]?.GetValue<string>(),
+                        Code = args["code"]?.GetValue<string>() ?? ""
+                    });
+                    break;
+                case "module.remove":
+                    var module = p.Module(String(args,"file"));
+                    p.Modules!.Remove(module);
+                    if (p.Modules.Count == 0) p.Modules = null;
                     break;
                 case "code.set":
-                    p.Code = String(args, "code");
+                    p.SetCode(args["file"]?.GetValue<string>() ?? p.SourceFile,String(args, "code"));
                     break;
                 default:
                     throw new InvalidDataException("Unknown edit: " + op);
@@ -178,7 +194,7 @@ public static class Operations
                     if (args["commands"] is JsonArray batch) p = Apply(p, batch);
                     else if (op == "project.apply" || args.ContainsKey("commands")) throw new InvalidDataException("Expected commands array.");
                     if (op == "project.apply") ProjectStore.Save(directory, p, revision);
-                    else return new { valid = true, candidate = p, code = p.Code, baseRevision = revision };
+                    else return new { valid = true, candidate = p, code = p.Code, moduleCode = p.ModuleCode(), baseRevision = revision };
                     break;
                 case "build.run":
                 case "app.run":
@@ -211,7 +227,7 @@ public static class Operations
                     break;
             }
         }
-        return new { project = p, code = p.Code, revision = Wire.Revision(p), directory };
+        return new { project = p, code = p.Code, moduleCode = p.ModuleCode(), revision = Wire.Revision(p), directory };
     }
 }
 
