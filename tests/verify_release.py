@@ -36,6 +36,8 @@ def check_docs(archive):
             layout_example = script, edits, tabs
         assert (script, edits, tabs) == layout_example, locale
     assert archive.read("LICENSE") == (ROOT / "LICENSE").read_bytes()
+    for name in ("THIRD-PARTY-NOTICES.txt", "ICSharpCode.AvalonEdit.dll"):
+        assert archive.read(name) == (DIST / name).read_bytes()
     paths = set(archive.namelist())
     assert documents <= paths, documents - paths
     for path in documents:

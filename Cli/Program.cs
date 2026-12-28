@@ -12,7 +12,7 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.5 · Windows x64
+            ThreeStudio 0.6 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]

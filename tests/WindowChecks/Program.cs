@@ -53,7 +53,7 @@ internal static class Program
         var art = Find<Canvas>("Artboard");
         var inspector = Find<StackPanel>("Inspector");
         var toolbar = Find<WrapPanel>("Toolbar").Children.OfType<Button>().ToArray();
-        Project Current() => Wire.Parse(Find<TextBox>("Description").Text);
+        Project Current() => Wire.Parse(Find<CodeEditor>("Description").Text);
         void Select(string id)
         {
             window.StartWidget(id,new Point(10,10),false,false);
@@ -162,7 +162,7 @@ internal static class Program
         ComboBox Reference() => inspector.Children.OfType<ComboBox>().Single(c => c.Name == "Reference");
         ComboBox Axis(string key) => inspector.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<StackPanel>())
             .SelectMany(p => p.Children.OfType<ComboBox>()).Single(b => b.Name == key);
-        Project Current() => Wire.Parse(Find<TextBox>("Description").Text);
+        Project Current() => Wire.Parse(Find<CodeEditor>("Description").Text);
         void Apply() => Click(inspector.Children.OfType<Button>().First());
         void Select(string id)
         {
@@ -321,8 +321,8 @@ internal static class Program
             Click(output[0]);
             Check(PostMessage(main,0x0111,104,0), "send WM_COMMAND");
             Until(() => output[0].IsEnabled, "first pause");
-            Check(Find<DockPanel>("WatchPane").IsVisible && Find<TextBox>("Source").SelectedText == "on_go" &&
-                Find<TextBox>("Source").Text.Contains("fn on_go"),
+            Check(Find<DockPanel>("WatchPane").IsVisible && Find<CodeEditor>("Source").SelectedText == "on_go" &&
+                Find<CodeEditor>("Source").Text.Contains("fn on_go"),
                 "watch and event source");
             Click(output[0]);
             Until(() => output[0].IsEnabled && Find<TextBlock>("WatchEvent").Text.Contains(L.T("AfterEvent")), "second pause");
@@ -334,7 +334,7 @@ internal static class Program
             Check(PostMessage(main,0x0010,0,0), "close main window");
             Until(() => !actions[11].IsEnabled,"debug process exit");
             Check(!Find<DockPanel>("WatchPane").IsVisible,"restore properties");
-            var source = Find<TextBox>("Source");
+            var source = Find<CodeEditor>("Source");
             source.AppendText("\ncompile_error!(\"Check this line\");\n");
             Click(actions[9]);
             Click((Button)Find<StackPanel>("SourceTabs").Children[0]);
@@ -395,6 +395,49 @@ internal static class Program
         Console.WriteLine("Offline assistant proposal, validation and command filtering OK");
     }
 
+    static void CheckEditor(CodeEditor editor)
+    {
+        string original = editor.Text;
+        foreach (var lang in Languages.All)
+        {
+            var text = Languages.InitialCode(lang.Id,true);
+            var map = new CodeMap(lang.Id,text);
+            Check(map.Folds.Count > 0 && map.Tokens.Any(t => t.Style == CodeMap.Kind.Keyword) &&
+                map.Tokens.Any(t => t.Style == CodeMap.Kind.Api),lang.Name + " syntax and folds");
+        }
+        var json = new CodeMap("json","{\n \"controls\": [\n  \"]}\"\n ]\n}");
+        Check(json.Folds.Count == 2 && json.Brackets.Count == 4 && json.At(4) == CodeMap.Kind.Property,"JSON delimiters");
+        string rust = "fn test() {\r\n    /* }\n    { */ set_text(\"output\", \"中文🙂}\");\n}\r\n";
+        editor.LoadFileText(rust);
+        Check(editor.Map.Brackets[10] == rust.LastIndexOf('}') && editor.Map.Folds.Count == 2,"ignore quoted brackets");
+        Check(editor.Candidates("set_").Contains("set_text") && editor.Candidates("on_").Contains("on_go"),"SDK and project completions");
+        editor.Select(0,0);
+        editor.ToggleFold();
+        Check(editor.Folds.AllFoldings.First().IsFolded && editor.Text == rust,"fold without changing source");
+        editor.Reveal(rust.IndexOf("中文",StringComparison.Ordinal),4);
+        Check(!editor.Folds.AllFoldings.First().IsFolded && editor.SelectedText == "中文🙂","reveal and preserve surrogate pairs");
+        editor.Select(0,rust.Length);
+        editor.ToggleComment();
+        Check(editor.Text.StartsWith("// fn") && editor.Text.Contains("    // /*"),"line comments");
+        editor.Undo();
+        Check(editor.Text == rust,"single undo preserves mixed line endings");
+        editor.LoadFileText("fn example() ");
+        editor.Select(editor.Text.Length,0);
+        editor.TextArea.PerformTextInput("{");
+        Check(editor.Text.EndsWith("{}") && editor.CaretOffset == editor.Text.Length-1,"paired insertion");
+        editor.TextArea.PerformTextInput("\n");
+        Check(editor.Text.Replace("\r","").EndsWith("{\n    \n}"),"indent new block");
+        editor.LoadFileText("set_te");
+        editor.Select(6,0);
+        editor.Complete(true);
+        var list = editor.Completion?.CompletionList ?? throw new Exception("missing suggestions");
+        list.SelectedItem = list.CompletionData.Single(c => c.Text == "set_text");
+        list.RequestInsertion(EventArgs.Empty);
+        Check(editor.Text == "set_text","complete only prefix");
+        editor.LoadFileText(original);
+        Console.WriteLine("Source editor syntax, folds, Unicode, undo, indentation and completion OK");
+    }
+
     [STAThread]
     public static void Main(string[] args)
     {
@@ -436,10 +479,10 @@ internal static class Program
             entry.Text = "launch";
             Click(inspector.Children.OfType<Button>().First());
             Click(inspector.Children.OfType<Button>().Last());
-            var source = Find<TextBox>("Source");
+            var source = Find<CodeEditor>("Source");
             Check(source.Text.Contains("on_launch"), "event stub");
             Click(tabs[2]);
-            var json = Find<TextBox>("Description");
+            var json = Find<CodeEditor>("Description");
             var parsed = Wire.Parse(json.Text);
             Check(parsed.Find("launch").Handler == "on_launch", "binding");
             parsed.Title = "Edited form";
@@ -459,6 +502,7 @@ internal static class Program
             window.OpenProject(dir);
             Click(tabs[1]);
             Check(source.Text.Contains("fn on_go"),"open persisted Rust form");
+            if (lang == "en") CheckEditor(source);
             source.AppendText("\n// saved");
             Click(actions[2]);
             Check(ProjectStore.Load(dir).Code.EndsWith("// saved"),"save external event file");

@@ -24,7 +24,7 @@ $samples = foreach ($name in 'TextMeter','LineTidy','ListMaker') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
 $samples += 'Examples/LineTidy/Options.rs'
-$documents = @('LICENSE','README.md','README.zh.md')
+$documents = @('LICENSE','THIRD-PARTY-NOTICES.txt','README.md','README.zh.md')
 $documents += Get-ChildItem -LiteralPath "$root\docs" -File -Filter '*.md' -Recurse | ForEach-Object {
     $_.FullName.Substring($root.Length + 1).Replace('\','/')
 }
@@ -59,7 +59,7 @@ if (!$NoInstaller) {
     # Only package published application files. Keep local builds in Examples\*\out private.
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $files = @('ThreeStudio.exe','three.exe','ThreeStudio.dll','three.dll','ThreeCore.dll',
+    $files = @('ThreeStudio.exe','three.exe','ThreeStudio.dll','three.dll','ThreeCore.dll','ICSharpCode.AvalonEdit.dll',
                'ThreeStudio.runtimeconfig.json','ThreeStudio.deps.json','three.runtimeconfig.json','three.deps.json')
     $files += $samples
     $files += $documents

@@ -1,4 +1,4 @@
-# ThreeStudio 0.5.0
+# ThreeStudio 0.6.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -57,9 +57,13 @@ For a working example, copy `Examples/LineTidy` to a writable directory and open
 
 Select a form and press **Ctrl+Shift+M**. Give the module a file name such as `Options.rs` for Rust. Choose the form whose new handlers should go there, or choose **Shared code** for helpers. Double-click a control to create a handler or open its existing definition. Excluding a module leaves its saved file on disk. Add the same name again to reopen it.
 
-When a build fails, click a location above Output or press **F8**. ThreeStudio opens the source file and marks the line in the margin. Compiler errors without a recognized source location stay in Output. If you edit a file after the build, compile again to refresh its locations.
+Both editors offer syntax highlighting, automatic indentation and bracket pairing. Press **Ctrl+J** or **Ctrl+Space** for lexical suggestions based on the language’s ThreeUI functions, words in the file, control IDs and handler names. Completion does not infer types. Use **Ctrl+]** to jump to a matching bracket, **Ctrl+M** or the gutter to fold a block, and **Tab / Shift+Tab** to indent selected lines. **Ctrl+/** toggles line comments in source files.
+
+When a build fails, click a location above Output or press **F8**. ThreeStudio opens the source file, expands the block and marks the line. Compiler errors without a recognized source location stay in Output. If you edit a file after the build, compile again to refresh its locations.
 
 ## Projects and toolchains
+
+The first IDE build restores AvalonEdit 6.3.1.120 from NuGet. See the [third-party notice](./THIRD-PARTY-NOTICES.txt) and [development checklist](./docs/ROADMAP.md). Generated applications do not depend on the editor.
 
 The IDE uses WPF on .NET 10. The designer shows representations of controls. Both the F4 preview and the finished app use C++ with Win32, Windows common controls and GDI. Install the toolchain for the language you choose separately from the IDE.
 

@@ -10,7 +10,7 @@ namespace Studio;
 
 public partial class MainWindow
 {
-    TextBox Editor => tab == 1 ? Source : Description;
+    CodeEditor Editor => tab == 1 ? Source : Description;
     bool pendingCaret;
     void UpdateCaret()
     {
@@ -21,11 +21,8 @@ public partial class MainWindow
             pendingCaret = false;
             CaretPosition.Text = "";
             if (tab is not (1 or 2) || !Editor.IsVisible || Editor.LineCount <= 0) return;
-            int position = Editor.CaretIndex;
-            int line = Editor.GetLineIndexFromCharacterIndex(position);
-            if (line < 0) return;
-            int column = position - Editor.GetCharacterIndexFromLineIndex(line) + 1;
-            CaretPosition.Text = string.Format(CultureInfo.CurrentCulture,T("LineColumn"),line+1,column);
+            var location = Editor.Document.GetLocation(Editor.CaretOffset);
+            CaretPosition.Text = string.Format(CultureInfo.CurrentCulture,T("LineColumn"),location.Line,location.Column);
         },DispatcherPriority.Loaded);
     }
 
@@ -69,12 +66,13 @@ public partial class MainWindow
         var location = Languages.FindHandler(project,control.Handler);
         ChangeTab(1,location?.File ?? project.FileFor(owner));
         if (location == null) { Write(T("MissingHandler") + " · " + control.Handler); return; }
-        Source.Select(location.Value.Offset,control.Handler.Length);
-        Source.ScrollToLine(Math.Max(0,Source.GetLineIndexFromCharacterIndex(location.Value.Offset)-3));
+        Source.Reveal(location.Value.Offset,control.Handler.Length);
         Source.Focus();
     }
 
     void ShowFind(object sender, RoutedEventArgs e) => OpenFind();
+    void CompleteCode(object sender, RoutedEventArgs e) { Source.Focus(); Source.Complete(true); }
+    void CommentCode(object sender, RoutedEventArgs e) { Source.Focus(); Source.ToggleComment(); }
     void OpenFind(bool allFiles = false)
     {
         string text = Editor.SelectedText;
@@ -134,7 +132,6 @@ public partial class MainWindow
         if (index < 0) index = Whole(text);
         if (index < 0) { FindResult.Text = T("NoMatch"); return; }
         FindResult.Text = "";
-        editor.Select(index,key.Length);
-        editor.ScrollToLine(Math.Max(0,editor.GetLineIndexFromCharacterIndex(index)-2));
+        editor.Reveal(index,key.Length);
     }
 }

@@ -143,6 +143,8 @@ Result|Result|结果|結果|結果|Résultat|Результат
 Back|Back|返回|返回|戻る|Retour|Назад
 Find|Find|查找|尋找|検索|Rechercher|Найти
 NoMatch|No match|未找到|找不到|該当なし|Aucun résultat|Не найдено
+CompleteCode|Complete code · Ctrl+J|代码补全 · Ctrl+J|程式碼補全 · Ctrl+J|コード補完 · Ctrl+J|Compléter le code · Ctrl+J|Дополнить код · Ctrl+J
+CommentCode|Toggle line comment · Ctrl+/|切换行注释 · Ctrl+/|切換行註解 · Ctrl+/|行コメント切替 · Ctrl+/|Commenter / décommenter · Ctrl+/|Комментарий строки · Ctrl+/
 LineColumn|Ln {0}, Col {1}|第 {0} 行，第 {1} 列|第 {0} 行，第 {1} 欄|{0} 行、{1} 列|Ligne {0}, col. {1}|Стр. {0}, стлб. {1}
 JumpEvent|Go to event…|跳转到事件…|跳至事件…|イベントへ移動…|Accéder à un événement…|Перейти к событию…
 MissingHandler|Handler not found|找不到事件处理函数|找不到事件處理函式|イベント処理が見つかりません|Gestionnaire introuvable|Обработчик не найден

@@ -15,16 +15,15 @@ public partial class MainWindow
     void RefreshSource()
     {
         var text = project.ReadCode(sourceFile);
+        Source.Configure(project.Language, project.Layouts().SelectMany(form =>
+            form.Controls.SelectMany(c => new[] { c.Id, c.Handler }).Append(form.Id)));
         if (sourceFile != loadedSource)
         {
-            if (loadedSource != "") filePositions[loadedSource] = (Source.CaretIndex,Source.VerticalOffset);
+            if (loadedSource != "") filePositions[loadedSource] = (Source.CaretOffset,Source.VerticalOffset);
             loadedSource = sourceFile;
-            // Never allow native TextBox undo to restore another file's buffer.
-            Source.IsUndoEnabled = false;
-            Source.Text = text;
-            Source.IsUndoEnabled = true;
+            Source.LoadFileText(text);
             var (caret,scroll) = filePositions.GetValueOrDefault(sourceFile);
-            Source.CaretIndex = Math.Min(caret,Source.Text.Length);
+            Source.CaretOffset = Math.Min(caret,text.Length);
             Source.ScrollToVerticalOffset(scroll);
         }
         else if (!codeDirty && Source.Text != text) Source.Text = text;
@@ -101,14 +100,14 @@ public partial class MainWindow
         issues = [];
         builtSources = null;
         IssueBar.Visibility = Visibility.Collapsed;
-        SourceLines.ShowErrors([]);
+        Source.ShowErrors([]);
     }
 
     void RefreshErrorLines()
     {
         if (builtSources == null) return;
         bool same = !codeDirty && builtSources.Sources().Any(s => s.File == sourceFile && s.Code == Source.Text);
-        SourceLines.ShowErrors(same ? issues.Where(i => i.File == sourceFile).Select(i => i.Line) : []);
+        Source.ShowErrors(same ? issues.Where(i => i.File == sourceFile).Select(i => i.Line) : []);
     }
 
     void ShowIssues(Project snapshot, IReadOnlyList<SourceDiagnostic> diagnostics)
@@ -149,14 +148,10 @@ public partial class MainWindow
         }
         ChangeTab(1,issue.File);
         Source.UpdateLayout();
-        int line = issue.Line-1;
-        if (line >= Source.LineCount) return;
-        int start = Source.GetCharacterIndexFromLineIndex(line);
-        if (start < 0) return;
-        int length = Source.GetLineText(line).TrimEnd('\r','\n').Length;
-        int pos = Math.Min(issue.Column-1,length);
-        Source.Select(start+pos,pos == 0 ? length : Math.Min(1,length-pos));
-        Source.ScrollToLine(Math.Max(0,line-3));
+        if (issue.Line < 1 || issue.Line > Source.LineCount) return;
+        var line = Source.Document.GetLineByNumber(issue.Line);
+        int pos = Math.Clamp(issue.Column-1,0,line.Length);
+        Source.Reveal(line.Offset+pos,pos == 0 ? line.Length : Math.Min(1,line.Length-pos));
         Source.Focus();
     }
 }

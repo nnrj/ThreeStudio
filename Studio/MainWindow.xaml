@@ -126,6 +126,8 @@
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
      <DockPanel Margin="10,5">
       <Button Name="FindCode" DockPanel.Dock="Right" Content="&#xE721;" FontFamily="Segoe MDL2 Assets" ToolTip="Ctrl+F" Click="ShowFind"/>
+      <Button DockPanel.Dock="Right" Content="&#xE943;" FontFamily="Segoe MDL2 Assets" ToolTip="{DynamicResource iCompleteCode}" Click="CompleteCode"/>
+      <Button DockPanel.Dock="Right" Content="//" FontFamily="Consolas" ToolTip="{DynamicResource iCommentCode}" Click="CommentCode"/>
       <Button Name="AddModuleButton" DockPanel.Dock="Right" Click="AddModuleClick" Margin="5,0"
               Background="{StaticResource Wash}" Foreground="{StaticResource Accent}" Padding="8,4">
        <StackPanel Orientation="Horizontal">
@@ -144,10 +146,7 @@
        <StackPanel Orientation="Horizontal" Name="SourceTabs"/>
       </ScrollViewer>
      </DockPanel>
-     <DockPanel Grid.Row="2">
-      <local:LineMargin x:Name="SourceLines" Editor="{Binding ElementName=Source}"/>
-      <TextBox Name="Source" Style="{StaticResource Editor}" TextChanged="SourceChanged" Padding="9,12" IsInactiveSelectionHighlightEnabled="True"/>
-     </DockPanel>
+     <local:CodeEditor Grid.Row="2" x:Name="Source" TextChanged="SourceChanged"/>
     </Grid>
     <Grid Name="JsonPane" Grid.Row="1" Visibility="Collapsed">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
@@ -156,10 +155,7 @@
       <Button DockPanel.Dock="Right" Content="&#xE721;" FontFamily="Segoe MDL2 Assets" ToolTip="Ctrl+F" Margin="0,0,6,0" Click="ShowFind"/>
       <TextBlock Text="project.three" VerticalAlignment="Center"/>
      </DockPanel>
-     <DockPanel Grid.Row="1">
-      <local:LineMargin x:Name="JsonLines" Editor="{Binding ElementName=Description}"/>
-      <TextBox Name="Description" Style="{StaticResource Editor}" Padding="9,12" IsInactiveSelectionHighlightEnabled="True"/>
-     </DockPanel>
+     <local:CodeEditor Grid.Row="1" x:Name="Description"/>
     </Grid>
     <Grid Name="AiPane" Grid.Row="1" Visibility="Collapsed" Margin="15">
      <Grid.RowDefinitions>

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WindowChecks" />
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <ProjectReference Include="../Core/ThreeCore.csproj" />
     <Resource Include="../build/studio.ico" Link="studio.ico" />
     <EmbeddedResource Include="Languages.txt" />

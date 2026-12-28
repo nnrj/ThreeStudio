@@ -56,8 +56,9 @@ public partial class MainWindow : Window
         LocalizeSample(project);
         diskRevision = Wire.Revision(project);
         Description.TextChanged += (_, _) => { if (!drawing) UpdateStatus(); };
-        Source.SelectionChanged += (_,_) => UpdateCaret();
-        Description.SelectionChanged += (_,_) => UpdateCaret();
+        Description.Configure("json", []);
+        Source.TextArea.Caret.PositionChanged += (_,_) => UpdateCaret();
+        Description.TextArea.Caret.PositionChanged += (_,_) => UpdateCaret();
         SetUpActions();
         Render();
         Write(T("Tip"));
@@ -274,7 +275,7 @@ public partial class MainWindow : Window
     void Edit(string op, object args, bool keepProps = false) =>
         Commit(Operations.Apply(project, [Operations.Command(op, args)]), keepProps);
 
-    void SourceChanged(object sender, TextChangedEventArgs e)
+    void SourceChanged(object? sender, EventArgs e)
     {
         if (drawing || Source == null) return;
         codeDirty = Source.Text != project.ReadCode(sourceFile);
@@ -544,7 +545,7 @@ public partial class MainWindow : Window
     {
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        bool editing = Keyboard.FocusedElement is TextBox;
+        bool editing = Keyboard.FocusedElement is TextBox || Source.IsKeyboardFocusWithin || Description.IsKeyboardFocusWithin;
         bool inEditor = tab is 1 or 2;
         if (drag != null)
         {

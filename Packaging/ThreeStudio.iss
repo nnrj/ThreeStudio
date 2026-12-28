@@ -1,5 +1,5 @@
 #ifndef StudioVersion
-  #define StudioVersion "0.5.0"
+  #define StudioVersion "0.6.0"
 #endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}
@@ -37,6 +37,7 @@ Source: "..\dist\sdk\*"; DestDir: "{app}\sdk"; Flags: ignoreversion recursesubdi
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.zh.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\*.md"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs
 Source: "..\Examples\TextMeter\project.three"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
 Source: "..\Examples\TextMeter\main.rs"; DestDir: "{app}\Examples\TextMeter"; Flags: onlyifdoesntexist
