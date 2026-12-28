@@ -45,6 +45,12 @@ public partial class MainWindow : Window
     {
         settings = preferences;
         InitializeComponent();
+        if (Environment.GetEnvironmentVariable("THREESTUDIO_UI_TEST") == "1")
+        {
+            ShowActivated = ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = Top = -24000;
+        }
         Width = Math.Max(MinWidth, Math.Min(Width, SystemParameters.WorkArea.Width * .96));
         Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height * .94));
         LocalizeSample(project);
@@ -213,6 +219,8 @@ public partial class MainWindow : Window
     }
     void Fail(Exception error)
     {
+        if (Environment.GetEnvironmentVariable("THREESTUDIO_UI_TEST") == "1")
+            throw new InvalidOperationException("Designer action failed during automated test.",error);
         UpdateStatus("Error");
         Write(T("Error") + " · " + error.Message);
         MessageBox.Show(this, error.Message, T("Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -328,6 +336,7 @@ public partial class MainWindow : Window
         directory = path;
         selected = outDir = null;
         clipboard = null;
+        designPages.Clear();
         undo.Clear();
         redo.Clear();
         Log.Clear();

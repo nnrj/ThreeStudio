@@ -37,6 +37,8 @@ public static class Assistant
             Allowed operations: form.add, form.set, form.remove, component.add, component.set, component.remove, event.bind, code.set, module.add, module.remove.
             You can also use layout.arrange, layout.move, layout.copy, layout.remove and layout.anchor with ids on a single form.
             Use anchorX and anchorY to control resizing. The first selected ID is the alignment and size reference.
+            Children use parent and local coordinates. A TabControl child also has a zero-based page.
+            MenuBar, ToolBar and StatusBar dock outside the content area. Read command indices with the value API.
             Coordinates are integer pixels inside each form. Control IDs must be unique ASCII identifiers across all forms.
             The root is MainForm. Use form.add for another window and component.add with form set to its ID.
             A Button targetForm opens a window, or @hide hides the current secondary window.

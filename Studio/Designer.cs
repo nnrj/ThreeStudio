@@ -12,19 +12,21 @@ namespace Studio;
 public partial class MainWindow
 {
     static readonly string[] Glyphs = ["\uE8D2","\uE8A7","\uE8EC","\uE8C4","\uE73A","\uECCA",
-        "\uE70D","\uE8FD","\uE9E9","\uECCA","\uE787","\uE738","\uE790","\uE7B8"];
+        "\uE70D","\uE8FD","\uE9E9","\uECCA","\uE787","\uE738","\uE790","\uE7B8",
+        "\uE739","\uE7F4","\uE8F1","\uE700","\uE9E9","\uE8C4"];
     static string Glyph(string kind) => Glyphs[Array.IndexOf(Project.Kinds, kind)];
     void MakeToolbox()
     {
         for (int i = 0; i < Project.Kinds.Length; i++)
         {
-            if (i is 0 or 6 or 12)
-                Toolbox.Children.Add(new TextBlock { Text = T(i == 0 ? "Common" : i == 6 ? "Input" : "Graphics"),
+            if (i is 0 or 6 or 12 or 14 or 17)
+                Toolbox.Children.Add(new TextBlock { Text = T(i switch {
+                        0 => "Common", 6 => "Input", 12 => "Graphics", 14 => "Containers", _ => "Bars" }),
                     Foreground = ColorOf("Muted"), FontWeight = FontWeights.SemiBold, FontSize = 12,
                     Margin = new Thickness(8,13,0,6) });
             string kind = Project.Kinds[i];
             var item = new Button { HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(9,7,4,7),
-                Content = Caption(Glyph(kind),T(kind),ColorOf("Accent")), ToolTip = kind };
+                Content = Caption(Glyph(kind),T(kind),ColorOf("Accent")), ToolTip = kind, Tag = kind };
             Point start = default;
             item.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(this);
             item.PreviewMouseMove += (_,e) =>
@@ -53,29 +55,44 @@ public partial class MainWindow
     int GridPoint(double n) => (int)(Snap.IsChecked == true ? Math.Round(n/8) * 8 : Math.Round(n));
     void AddWidget(string kind, Point? at)
     {
+        var (parent,page,local) = InsertionTarget(at);
         ChangeTab(0);
         var c = Project.MakeWidget(kind, project.NextId(kind), 16, 16);
-        c.Width = Math.Min(c.Width, ActiveForm.Width);
-        c.Height = Math.Min(c.Height, ActiveForm.Height);
-        if (c.Text == c.Id) c.Text = T(kind);
-        if (at is Point pt)
+        c.Text = DefaultCaption(c);
+        if (c.IsBar)
         {
-            c.X = Math.Clamp(GridPoint(pt.X),0,ActiveForm.Width-c.Width);
-            c.Y = Math.Clamp(GridPoint(pt.Y),0,ActiveForm.Height-c.Height);
+            var existing = ActiveForm.Controls.FirstOrDefault(w => w.Kind == kind);
+            if (existing != null) { Select(existing.Id); return; }
         }
         else
         {
-            c.X = c.Y = 0;
-            for (int y = 16; y+c.Height <= ActiveForm.Height; y += 8)
+            c.Parent = parent;
+            c.Page = page;
+            var area = ControlTree.Area(ActiveForm,parent);
+            c.Width = Math.Min(c.Width,area.Width);
+            c.Height = Math.Min(c.Height,area.Height);
+            if (c.IsContainer && (ControlTree.Inner(c).Width < 4 || ControlTree.Inner(c).Height < 2))
+                throw new LayoutSpaceException();
+            if (local is Point pt)
             {
-                bool found = false;
-                for (int x = 16; x+c.Width <= ActiveForm.Width; x += 8)
+                c.X = Math.Clamp(GridPoint(pt.X),0,area.Width-c.Width);
+                c.Y = Math.Clamp(GridPoint(pt.Y),0,area.Height-c.Height);
+            }
+            else
+            {
+                var siblings = ActiveForm.Controls.Where(w => ControlTree.Siblings(w,c)).ToArray();
+                c.X = c.Y = 0;
+                for (int y = Math.Min(16,area.Height-c.Height); y+c.Height <= area.Height; y += 8)
                 {
-                    var area = new Rect(x-3,y-3,c.Width+6,c.Height+6);
-                    if (ActiveForm.Controls.Any(w => area.IntersectsWith(new Rect(w.X,w.Y,w.Width,w.Height)))) continue;
-                    c.X = x; c.Y = y; found = true; break;
+                    bool found = false;
+                    for (int x = Math.Min(16,area.Width-c.Width); x+c.Width <= area.Width; x += 8)
+                    {
+                        var rect = new Rect(x-3,y-3,c.Width+6,c.Height+6);
+                        if (siblings.Any(w => rect.IntersectsWith(new Rect(w.X,w.Y,w.Width,w.Height)))) continue;
+                        c.X = x; c.Y = y; found = true; break;
+                    }
+                    if (found) break;
                 }
-                if (found) break;
             }
         }
         var command = Operations.Command("component.add",c);
@@ -162,10 +179,20 @@ public partial class MainWindow
             form.ToolTip = layout.Title;
             form.IsExpanded = formId == layout.Id && selected != null;
             root.Items.Add(form);
-            foreach (var c in layout.Controls)
+            var nodes = new Dictionary<string,TreeViewItem>();
+            var pages = layout.Controls.Where(c => c.Kind == "TabControl").ToDictionary(c => c.Id,c => c.Text.Split('|'));
+            foreach (var c in ControlTree.Branch(layout,layout.Controls.Where(w => w.Parent == null).ToArray()))
             {
-                var child = Node(Glyph(c.Kind), c.Id, new TreeTarget(layout.Id, c.Id));
-                form.Items.Add(child);
+                var child = Node(Glyph(c.Kind),c.Id,new TreeTarget(layout.Id,c.Id));
+                nodes.Add(c.Id,child);
+                if (c.Parent == null) form.Items.Add(child);
+                else
+                {
+                    var parent = nodes[c.Parent];
+                    parent.Items.Add(child);
+                    if (pages.TryGetValue(c.Parent,out var titles)) child.ToolTip = titles[c.Page];
+                }
+                child.IsExpanded = c.IsContainer && form.IsExpanded;
                 if (tab == 0 && chosen.Contains(c.Id))
                 {
                     if (c.Id == selected) child.IsSelected = true;
@@ -215,7 +242,7 @@ public partial class MainWindow
     }
     void Nudge(Key key, bool fast)
     {
-        if (selected == null) return;
+        if (selected == null || project.Find(selected).IsBar) return;
         int d = fast ? 8 : 1;
         int dx = key == Key.Left ? -d : key == Key.Right ? d : 0;
         int dy = key == Key.Up ? -d : key == Key.Down ? d : 0;
@@ -229,7 +256,7 @@ public partial class MainWindow
     {
         if (Paper == null || Zoom == null || Zoom.SelectedIndex < 0 || Viewport.ActualWidth <= 0) return;
         double fit = Math.Min((Viewport.ActualWidth - 76) / (ActiveForm.Width + 2),
-                              (Viewport.ActualHeight - 76) / (ActiveForm.Height + 39));
+                              (Viewport.ActualHeight - 76) / (ActiveForm.Height + 39 + ActiveForm.Controls.Where(c => c.IsBar).Sum(BarHeight)));
         double[] sizes = [Math.Clamp(fit, .1, 1),.5,.67,.8,1,1.25,1.5];
         double scale = sizes[Zoom.SelectedIndex];
         Paper.LayoutTransform = new ScaleTransform(scale,scale);
@@ -281,19 +308,39 @@ public partial class MainWindow
         Artboard.Height = ActiveForm.Height;
         FormCaption.Text = ActiveForm.Title;
         SetZoom();
+        RevealSelection();
         Artboard.Children.Clear();
+        TopBars.Children.Clear();
+        BottomBars.Children.Clear();
+        interiors.Clear();
         visuals.Clear();
         SelectionInfo.Text = $"{formId}    {ActiveForm.Width} × {ActiveForm.Height}";
         var chosen = selection.ToHashSet();
         RefreshLayoutTools();
         if (selection.Length > 1) SelectionInfo.Text = GroupInfo(SelectedWidgets());
-        foreach (var w in ActiveForm.Controls)
+        var roots = ActiveForm.Controls.Where(w => w.Parent == null).OrderBy(w => w.Kind == "MenuBar" ? 0 : 1).ToArray();
+        foreach (var w in ControlTree.Branch(ActiveForm,roots))
         {
-            var frame = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll, ToolTip = w.Id + "  ·  " + T(w.Kind) };
-            var content = new Border { IsHitTestVisible = false, Child = Mock(w), ClipToBounds = true, Opacity = w.Enabled ? 1 : .5 };
+            var frame = new Grid { Background = Brushes.Transparent, Cursor = w.IsBar ? Cursors.Hand : Cursors.SizeAll,
+                ToolTip = w.Id + "  ·  " + T(w.Kind), Tag = w.Id };
+            var content = new Border { IsHitTestVisible = w.Kind == "TabControl",
+                Child = w.IsBar ? BarMock(w) : w.IsContainer ? ContainerMock(w) : Mock(w),
+                ClipToBounds = true, Opacity = w.Enabled ? 1 : .5 };
             frame.Children.Add(content);
-            Place(frame,w);
-            frame.Tag = w.Id;
+            if (w.IsBar)
+            {
+                frame.Width = ActiveForm.Width;
+                frame.Height = BarHeight(w);
+                frame.ContextMenu = Artboard.ContextMenu;
+                (w.Kind == "StatusBar" ? BottomBars : TopBars).Children.Add(frame);
+            }
+            else
+            {
+                Place(frame,w);
+                if (w.IsContainer) InsertInterior(frame,w);
+                Surface(w.Parent).Children.Add(frame);
+                if (w.Parent != null && w.Page != PageOf((Widget)interiors[w.Parent].Tag)) frame.Visibility = Visibility.Collapsed;
+            }
             frame.MouseLeftButtonDown += (_,e) =>
             {
                 e.Handled = true;
@@ -301,16 +348,16 @@ public partial class MainWindow
             };
             frame.MouseRightButtonDown += (_,e) =>
             {
+                e.Handled = true;
                 Guard(() => { if (!selection.Contains(w.Id)) Select(w.Id); });
             };
             if (chosen.Contains(w.Id))
             {
-                if (selection.Length == 1) SelectionInfo.Text = LocationText(w);
+                if (selection.Length == 1) SelectionInfo.Text = w.IsBar ? w.Id + "    " + T("DockHint") : LocationText(w);
                 Outline(frame,w.Id);
                 Panel.SetZIndex(frame,1);
             }
-            Artboard.Children.Add(frame);
-            visuals.Add(w.Id,frame);
+            visuals[w.Id] = frame;
         }
     }
     static string LocationText(Widget c) => $"{c.Id}     X {c.X}   Y {c.Y}      {c.Width} × {c.Height}";
@@ -389,11 +436,22 @@ public partial class MainWindow
         else
         {
             Field(Inspector,"id","ID",w.Id);
-            if (w.Kind is not ("Separator" or "Canvas" or "ProgressBar" or "Slider" or "DatePicker"))
+            if (w.Kind is "MenuBar" or "ToolBar" or "TabControl") EntryEditor(w,Changed);
+            else if (w.Kind is not ("Separator" or "Canvas" or "ProgressBar" or "Slider" or "DatePicker" or "Panel"))
                 Field(Inspector,"text",w.Kind switch { "Model3D"=>"ModelPath", "ComboBox" or "ListBox"=>"Items", _=>"Text" },
                       w.Text,w.Kind == "TextArea");
-            Pair("x","y","X","Y",w.X,w.Y);
-            Pair("width","height","Width","Height",w.Width,w.Height);
+            if (w.IsBar)
+            {
+                InspectorHint("DockHint");
+                if (w.Kind != "StatusBar") InspectorHint("BarEventHint");
+            }
+            else
+            {
+                Pair("x","y","X","Y",w.X,w.Y);
+                Pair("width","height","Width","Height",w.Width,w.Height);
+                ParentEditor(w,Changed);
+                if (w.IsContainer) InspectorHint("ContainerHint");
+            }
             if (w.Kind is "ProgressBar" or "Slider" or "CheckBox" or "RadioButton" or "ComboBox" or "ListBox")
                 Field(Inspector,"value","Value",w.Value);
             if (w.Kind == "Button" && project.Forms is { Count: > 0 })
@@ -413,7 +471,7 @@ public partial class MainWindow
                 Inspector.Children.Add(combo);
             }
             Flag("enabled","Enabled",w.Enabled);
-            AnchorEditor([w]);
+            if (!w.IsBar) AnchorEditor([w]);
         }
         var apply = new Button { Content = T("Apply"), Style = (Style)FindResource("Primary"), Margin = new Thickness(0,13,0,8) };
         apply.Click += (_,_) => Guard(CommitProperties);
@@ -447,8 +505,29 @@ public partial class MainWindow
         else
         {
             string id = selected;
+            if (data["parent"] is JsonNode chosen)
+            {
+                string? parent = chosen.GetValue<string>() is { Length: > 0 } name ? name : null;
+                if (parent != project.Find(id).Parent)
+                {
+                    var area = ControlTree.Area(ActiveForm,parent);
+                    int maxX = area.Width-data["width"]!.GetValue<int>();
+                    int maxY = area.Height-data["height"]!.GetValue<int>();
+                    if (maxX < 0 || maxY < 0) throw new LayoutSpaceException();
+                    data["x"] = Math.Clamp(data["x"]!.GetValue<int>(),0,maxX);
+                    data["y"] = Math.Clamp(data["y"]!.GetValue<int>(),0,maxY);
+                }
+            }
             var next = Operations.Apply(project, [Operations.Command("component.set", new { id, properties = data })]);
-            Commit(next, switchTo: new(formId,Operations.String(data,"id")));
+            string nextId = Operations.String(data,"id");
+            if (project.Find(id).Kind == "TabControl")
+            {
+                int oldPage = PageOf(project.Find(id));
+                designPages.Remove(id);
+                var changed = next.Find(nextId);
+                designPages[nextId] = changed.Value != project.Find(id).Value ? changed.Value : oldPage;
+            }
+            Commit(next, switchTo: new(formId,nextId));
         }
     }
 }

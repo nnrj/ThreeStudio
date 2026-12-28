@@ -10,6 +10,12 @@ public sealed class Widget
 {
     public string Id { get; set; } = "";
     public string Kind { get; set; } = "Button";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Parent { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Page { get; set; }
+    [JsonIgnore] public bool IsContainer => Kind is "Panel" or "GroupBox" or "TabControl";
+    [JsonIgnore] public bool IsBar => Kind is "MenuBar" or "ToolBar" or "StatusBar";
     public string Text { get; set; } = "";
     public int X { get; set; } = 24;
     public int Y { get; set; } = 24;
@@ -37,8 +43,8 @@ public sealed class Widget
     [JsonIgnore] public string Event => Kind switch
     {
         "Slider" or "TextBox" or "TextArea" or "DatePicker" => "change",
-        "ComboBox" or "ListBox" => "select",
-        "ProgressBar" or "Separator" => "",
+        "ComboBox" or "ListBox" or "TabControl" => "select",
+        "ProgressBar" or "Separator" or "Panel" or "GroupBox" or "StatusBar" => "",
         _ => "click"
     };
     public Widget Copy() => (Widget)MemberwiseClone();
@@ -116,7 +122,8 @@ public sealed partial class Project : IFormLayout
     }
 
     public static readonly string[] Kinds = ["Label", "Button", "TextBox", "TextArea", "CheckBox", "RadioButton",
-        "ComboBox", "ListBox", "Slider", "ProgressBar", "DatePicker", "Separator", "Canvas", "Model3D"];
+        "ComboBox", "ListBox", "Slider", "ProgressBar", "DatePicker", "Separator", "Canvas", "Model3D",
+        "Panel", "GroupBox", "TabControl", "MenuBar", "ToolBar", "StatusBar"];
 
     public static Widget MakeWidget(string kind, string id, int x, int y)
     {
@@ -124,6 +131,7 @@ public sealed partial class Project : IFormLayout
         {
             "TextArea" or "ListBox" => (220, 104),
             "Canvas" or "Model3D" => (224, 160),
+            "Panel" or "GroupBox" or "TabControl" => (240, 160),
             "Separator" => (200, 4),
             "Label" or "RadioButton" or "CheckBox" => (156, 26),
             "Button" => (108, 34),
@@ -133,6 +141,11 @@ public sealed partial class Project : IFormLayout
         string text = kind switch
         {
             "ListBox" or "ComboBox" => "One|Two|Three",
+            "GroupBox" => id,
+            "TabControl" => "General|Options",
+            "MenuBar" => "File>Open|File>Save|Help>About",
+            "ToolBar" => "Open|Save",
+            "StatusBar" => "Ready",
             "Label" or "Button" or "RadioButton" or "CheckBox" => id,
             _ => ""
         };
@@ -222,14 +235,12 @@ public sealed partial class Project : IFormLayout
                 c.Vertical is not ("top" or "center" or "bottom" or "stretch") ||
                 (c.StretchX && c.AnchorX != null) || (c.StretchY && c.AnchorY != null))
                 throw new InvalidDataException($"Invalid or conflicting anchors: {c.Id}");
-            if (c.X < 0 || c.Y < 0 || c.Width < 4 || c.Height < 2 || c.Width > form.Width || c.Height > form.Height ||
-                c.X > form.Width - c.Width || c.Y > form.Height - c.Height)
-                throw new InvalidDataException($"Component outside {form.Id}: {c.Id}");
             if (c.TargetForm is { Length: > 0 } target &&
                 (c.Kind != "Button" || target == form.Id ||
                  (target == Hide ? form == this : !Layouts().Any(f => f.Id == target))))
                 throw new InvalidDataException($"Invalid button target: {form.Id}.{c.Id} → {target}");
         }
+        foreach (var layout in Layouts()) ControlTree.Validate(layout);
         ValidateSources();
     }
 }

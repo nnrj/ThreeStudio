@@ -12,12 +12,12 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.4 · Windows x64
+            ThreeStudio 0.5 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
             three remove-form <directory> --id Options
-            three add <directory> --kind Button --id go --x 16 --y 20 --text OK [--form MainForm] [--targetForm Options]
+            three add <directory> --kind Button --id go --x 16 --y 20 --text OK [--form MainForm] [--parent tabs --page 0] [--targetForm Options]
             three set <directory> --id go --text "Go"
             three arrange <directory> --ids one,two,three --action left
             three move <directory> --ids one,two --dx 8 --dy -4
@@ -102,7 +102,7 @@ static JsonObject Parse(string[] tokens)
             case "file": values["code"] = File.ReadAllText(value); break;
             case "steps": values["steps"] = JsonNode.Parse(File.ReadAllText(value)); break;
             case "ids": values[name] = JsonSerializer.SerializeToNode(value.Split(',',StringSplitOptions.TrimEntries)); break;
-            case "dx": case "dy": case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;
+            case "page": case "dx": case "dy": case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;
             case "stretchX": case "stretchY": case "enabled": values[name] = bool.Parse(value); break;
             default: values[name] = value; break;
         }

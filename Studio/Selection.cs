@@ -31,7 +31,9 @@ public partial class MainWindow
     void SelectAllControls()
     {
         Flush();
-        SelectControls(ActiveForm.Controls.Select(w => w.Id).ToArray());
+        var first = selected == null ? null : project.Find(selected);
+        SelectControls(ActiveForm.Controls.Where(w => !w.IsBar && w.Parent == first?.Parent &&
+            w.Page == (first?.Page ?? 0)).Select(w => w.Id).ToArray());
     }
 
     void Outline(Grid frame, string id)
@@ -43,6 +45,7 @@ public partial class MainWindow
             Fill = selection.Length > 1 ? new SolidColorBrush(Color.FromArgb(20,54,94,220)) : null,
             Margin = new Thickness(-2), IsHitTestVisible = false
         });
+        if (project.Find(id).IsBar) return;
         if (selection.Length > 1)
         {
             frame.Children.Add(new Rectangle {
@@ -67,10 +70,15 @@ public partial class MainWindow
     sealed class Drag(Point start)
     {
         public Point Start { get; } = start;
-        public string? Id;
+        public string? Id, Parent;
+        public int Page;
+        public ControlLayout.Bounds Area;
+        public Canvas Layer = null!;
+        public Point Origin;
         public bool Sizing, Moved, Extend;
         public Project? Candidate;
         public Widget[] Original = [], Preview = [], Neighbors = [];
+        public Widget[] OriginalBranch = [], PreviewBranch = [];
         public ControlLayout.Bounds Bounds;
         public Line? VerticalGuide, HorizontalGuide;
         public Rectangle? Box;
@@ -83,7 +91,14 @@ public partial class MainWindow
         bool wasPrimary = selected == id;
         Flush();
         if (wasPrimary && selected != null) id = selected;
-        if (extend)
+        var w = project.Find(id);
+        if (w.IsBar)
+        {
+            Select(id);
+            if (open) OpenEvent(id);
+            return;
+        }
+        if (extend && (selected == null || ControlTree.Siblings(w,project.Find(selected))))
         {
             SelectControls(selection.Contains(id) ? selection.Where(s => s != id).ToArray() : [..selection,id]);
             return;
@@ -91,7 +106,7 @@ public partial class MainWindow
         if (open || !selection.Contains(id)) Select(id);
         if (open) { OpenEvent(id); return; }
         Artboard.Focus();
-        drag = new(pt) { Id = id, Sizing = resize };
+        drag = new(pt) { Id = id, Sizing = resize, Layer = Surface(w.Parent), Area = ControlTree.Area(ActiveForm,w.Parent) };
         Artboard.CaptureMouse();
     }
 
@@ -101,11 +116,16 @@ public partial class MainWindow
         e.Handled = true;
     }
 
-    internal void StartMarquee(Point pt, bool extend)
+    internal void StartMarquee(Point pt, bool extend, string? parent = null)
     {
         Flush();
         Artboard.Focus();
-        drag = new(pt) { Extend = extend, Hits = extend ? selection : [] };
+        var layer = Surface(parent);
+        int page = parent == null ? 0 : PageOf(project.Find(parent));
+        if (selected != null && (project.Find(selected).IsBar || project.Find(selected).Parent != parent ||
+            project.Find(selected).Page != page)) extend = false;
+        drag = new(pt) { Parent = parent, Page = page, Layer = layer, Origin = Artboard.TranslatePoint(pt,layer),
+            Extend = extend, Hits = extend ? selection : parent == null ? [] : [parent] };
         Artboard.CaptureMouse();
     }
 
@@ -116,9 +136,9 @@ public partial class MainWindow
             d.Box = new Rectangle { Stroke = ColorOf("Accent"), StrokeThickness = 1,
                 Fill = new SolidColorBrush(Color.FromArgb(29,54,94,220)), IsHitTestVisible = false };
             Panel.SetZIndex(d.Box,3);
-            Artboard.Children.Add(d.Box);
+            d.Layer.Children.Add(d.Box);
         }
-        var rect = new Rect(d.Start,pt);
+        var rect = new Rect(d.Origin,d.Origin+(pt-d.Start));
         Canvas.SetLeft(d.Box,rect.X);
         Canvas.SetTop(d.Box,rect.Y);
         d.Box.Width = rect.Width;
@@ -128,6 +148,7 @@ public partial class MainWindow
         var included = hits.ToHashSet();
         foreach (var c in ActiveForm.Controls)
         {
+            if (c.IsBar || c.Parent != d.Parent || c.Page != d.Page) continue;
             if (rect.IntersectsWith(new Rect(c.X,c.Y,c.Width,c.Height)) && included.Add(c.Id))
                 hits.Add(c.Id);
             visuals[c.Id].Background = included.Contains(c.Id) ? ColorOf("Wash") : Brushes.Transparent;
@@ -154,9 +175,14 @@ public partial class MainWindow
             d.Candidate = project.Copy();
             d.Original = SelectedWidgets();
             d.Preview = ControlLayout.Group(d.Candidate,selection).Items;
+            if (d.Sizing && d.Original[0].IsContainer)
+            {
+                d.OriginalBranch = ControlTree.Branch(ActiveForm,d.Original);
+                d.PreviewBranch = ControlTree.Branch(d.Candidate.Form(formId),d.Preview);
+            }
             d.Bounds = ControlLayout.Extent(d.Original);
             var ids = selection.ToHashSet();
-            d.Neighbors = ActiveForm.Controls.Where(w => !ids.Contains(w.Id)).ToArray();
+            d.Neighbors = ActiveForm.Controls.Where(w => !ids.Contains(w.Id) && ControlTree.Siblings(w,d.Original[0])).ToArray();
         }
         var first = d.Original[0];
         int dx = AxisDelta(d,delta.X,true,ref d.VerticalGuide);
@@ -164,6 +190,18 @@ public partial class MainWindow
         if (d.Sizing)
         {
             var w = d.Preview[0];
+            if (w.IsContainer)
+            {
+                // Compute every frame from the original bounds. Relative
+                // half-pixel shifts must not accumulate as the pointer moves.
+                for (int i = 1; i < d.PreviewBranch.Length; ++i)
+                {
+                    var a = d.OriginalBranch[i];
+                    var b = d.PreviewBranch[i];
+                    (b.X,b.Y,b.Width,b.Height) = (a.X,a.Y,a.Width,a.Height);
+                }
+                ControlLayout.ResizeChildren(d.Candidate.Form(formId),w.Id,dx,dy);
+            }
             w.Width = first.Width+dx;
             w.Height = first.Height+dy;
         }
@@ -176,7 +214,9 @@ public partial class MainWindow
             }
             ControlLayout.Move(ActiveForm,d.Preview,dx,dy);
         }
-        foreach (var c in d.Preview) Place(visuals[c.Id],c);
+        var changed = d.PreviewBranch.Length > 0 ? d.PreviewBranch : d.Preview;
+        foreach (var c in changed)
+            if (c.Width > 0 && c.Height > 0) Place(visuals[c.Id],c);
         SelectionInfo.Text = d.Preview.Length == 1 ? LocationText(d.Preview[0]) : GroupInfo(d.Preview);
     }
 
@@ -188,8 +228,15 @@ public partial class MainWindow
         if (Math.Abs(delta) < .5) return 0;
         int start = xAxis ? d.Bounds.X : d.Bounds.Y;
         int length = xAxis ? d.Bounds.Width : d.Bounds.Height;
-        int limit = xAxis ? ActiveForm.Width : ActiveForm.Height;
-        int min = d.Sizing ? (xAxis ? 4 : 2)-length : -start;
+        int limit = xAxis ? d.Area.Width : d.Area.Height;
+        var first = d.Original[0];
+        int minimum = xAxis ? 4 : 2;
+        if (d.Sizing && first.IsContainer)
+        {
+            var inner = ControlTree.Inner(first);
+            minimum += xAxis ? first.Width-inner.Width : first.Height-inner.Height;
+        }
+        int min = d.Sizing ? minimum-length : -start;
         int max = limit-start-length;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) return Math.Clamp((int)Math.Round(delta),min,max);
         int basis = d.Sizing ? length : xAxis ? d.Original[0].X : d.Original[0].Y;
@@ -227,12 +274,12 @@ public partial class MainWindow
                 guide = new Line { Stroke = new SolidColorBrush(Color.FromRgb(183,50,156)), StrokeThickness = 1/scale,
                     StrokeDashArray = new DoubleCollection([5,3]), IsHitTestVisible = false };
                 Panel.SetZIndex(guide,4);
-                Artboard.Children.Add(guide);
+                d.Layer.Children.Add(guide);
             }
             guide.X1 = xAxis ? line : 0;
-            guide.X2 = xAxis ? line : ActiveForm.Width;
+            guide.X2 = xAxis ? line : d.Area.Width;
             guide.Y1 = xAxis ? 0 : line;
-            guide.Y2 = xAxis ? ActiveForm.Height : line;
+            guide.Y2 = xAxis ? d.Area.Height : line;
             guide.Visibility = Visibility.Visible;
         }
         return result;
@@ -250,18 +297,22 @@ public partial class MainWindow
         if (drag is not Drag d) return;
         drag = null;
         Artboard.ReleaseMouseCapture();
-        if (d.VerticalGuide != null) Artboard.Children.Remove(d.VerticalGuide);
-        if (d.HorizontalGuide != null) Artboard.Children.Remove(d.HorizontalGuide);
+        if (d.VerticalGuide != null) d.Layer.Children.Remove(d.VerticalGuide);
+        if (d.HorizontalGuide != null) d.Layer.Children.Remove(d.HorizontalGuide);
         if (d.Id == null)
         {
-            if (d.Box != null) Artboard.Children.Remove(d.Box);
+            if (d.Box != null) d.Layer.Children.Remove(d.Box);
             foreach (var v in visuals.Values) v.Background = Brushes.Transparent;
             SelectControls(d.Hits);
             SelectionInfo.Text = selection.Length switch {
                 0 => $"{formId}    {ActiveForm.Width} × {ActiveForm.Height}",
                 1 => LocationText(project.Find(selection[0])), _ => GroupInfo(SelectedWidgets()) };
         }
-        else if (d.Candidate != null) Commit(d.Candidate);
+        else if (d.Candidate != null)
+        {
+            try { Commit(d.Candidate); }
+            catch { DrawForm(); throw; }
+        }
         else if (selection.Length > 1) Select(d.Id);
     }
 

@@ -14,7 +14,7 @@ public partial class MainWindow
 {
     // Keep designer copies separate from Windows text on the clipboard. The
     // snapshots can be pasted repeatedly or into another form in this project.
-    sealed record ControlClipboard(Widget[] Items, bool Cut);
+    sealed record ControlClipboard(Widget[] Items, int Roots, bool Cut);
     ControlClipboard? clipboard;
     readonly Dictionary<string,Button> layoutButtons = [];
     readonly Dictionary<string,MenuItem> layoutMenu = [];
@@ -72,7 +72,8 @@ public partial class MainWindow
         {
             item.IsEnabled = key switch {
                 "Paste" => clipboard != null,
-                "SelectAll" => ActiveForm.Controls.Count != 0,
+                "SelectAll" => ActiveForm.Controls.Any(w => !w.IsBar),
+                "Duplicate" or "Layout_formCenterX" or "Layout_formCenterY" => selected != null && !project.Find(selected).IsBar,
                 _ => selection.Length > 0
             };
             if (layoutButtons.TryGetValue(key,out var button)) button.IsEnabled = item.IsEnabled;
@@ -83,7 +84,7 @@ public partial class MainWindow
     {
         Flush();
         if (selection.Length == 0) return;
-        clipboard = new(SelectedWidgets().Select(w => w.Copy()).ToArray(),cut);
+        clipboard = new(ControlTree.Branch(ActiveForm,SelectedWidgets()).Select(w => w.Copy()).ToArray(),selection.Length,cut);
         if (cut) DeleteSelected();
         RefreshLayoutTools();
         Artboard.Focus();
@@ -94,7 +95,12 @@ public partial class MainWindow
         if (clipboard == null) return;
         Flush();
         var candidate = project.Copy();
-        var inserted = ControlLayout.Paste(candidate,candidate.Form(formId),clipboard.Items,clipboard.Cut);
+        var target = selected == null ? null : project.Find(selected);
+        if (clipboard.Items[0].IsBar) target = null;
+        bool into = target?.IsContainer == true && !clipboard.Items.Take(clipboard.Roots).Any(w => w.Id == selected);
+        string? parent = into ? target!.Id : target?.Parent;
+        int page = into ? PageOf(target!) : target?.Page ?? 0;
+        var inserted = ControlLayout.Paste(candidate,candidate.Form(formId),clipboard.Items,clipboard.Roots,parent,page,clipboard.Cut);
         Commit(candidate,selectIds:inserted.Select(w => w.Id).ToArray());
         if (clipboard.Cut) clipboard = null;
         RefreshLayoutTools();
@@ -104,9 +110,9 @@ public partial class MainWindow
     void DuplicateControls()
     {
         Flush();
-        if (selection.Length == 0) return;
+        if (selected == null || project.Find(selected).IsBar) return;
         var candidate = Operations.Apply(project,[Operations.Command("layout.copy",new { ids = selection })]);
-        var ids = candidate.Form(formId).Controls.TakeLast(selection.Length).Select(w => w.Id).ToArray();
+        var ids = candidate.Form(formId).Controls.Skip(ActiveForm.Controls.Count).Take(selection.Length).Select(w => w.Id).ToArray();
         Commit(candidate,selectIds:ids);
         Artboard.Focus();
     }

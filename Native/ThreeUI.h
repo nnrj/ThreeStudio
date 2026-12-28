@@ -8,8 +8,13 @@ extern "C" {
 typedef void (*ui_event)(int index);
 int ui_run(ui_event handler);
 const char *ui_get_text(const char *id);
+// ui_get_text also returns the current tab or last command caption.
+// Set a StatusBar's message with ui_set_text.
 void ui_set_text(const char *id, const char *text);
+// TabControl uses a zero-based page. MenuBar and ToolBar return the last
+// command index, including separators in the count (-1 before first use).
 int ui_value(const char *id);
+// A programmatic page change does not invoke its selection handler.
 void ui_set_value(const char *id, int value);
 void ui_enable(const char *id, int enabled);
 void ui_focus(const char *id);

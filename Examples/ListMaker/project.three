@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "name": "ListMaker",
+  "language": "rust",
+  "version": "1.0.0",
+  "title": "ListMaker · 列表编号",
+  "width": 640,
+  "height": 338,
+  "controls": [
+    { "id": "menu", "kind": "MenuBar", "text": "编辑>添加编号|编辑>去掉编号|编辑>-|视图>原文|视图>结果|帮助>关于", "handler": "on_menu" },
+    { "id": "tools", "kind": "ToolBar", "text": "添加编号|去掉编号|-|查看原文|查看结果", "handler": "on_tools" },
+    { "id": "status", "kind": "StatusBar", "text": "就绪    ·    每行输入一项" },
+    { "id": "tabs", "kind": "TabControl", "text": "原文|结果", "x": 14, "y": 12, "width": 612, "height": 314, "anchorX": "stretch", "anchorY": "stretch", "handler": "on_tab" },
+    { "id": "lines", "kind": "GroupBox", "parent": "tabs", "text": "列表内容", "x": 12, "y": 10, "width": 576, "height": 204, "anchorX": "stretch", "anchorY": "stretch" },
+    { "id": "input", "kind": "TextArea", "parent": "lines", "text": "设计窗体\r\n编写事件\r\n生成安装包", "x": 8, "y": 4, "width": 544, "height": 160, "anchorX": "stretch", "anchorY": "stretch" },
+    { "id": "skip", "kind": "CheckBox", "parent": "tabs", "text": "忽略空行", "value": 1, "x": 16, "y": 230, "width": 172, "height": 28, "anchorY": "bottom" },
+    { "id": "generate", "kind": "Button", "parent": "tabs", "text": "生成编号", "x": 464, "y": 226, "width": 124, "height": 36, "anchorX": "right", "anchorY": "bottom", "handler": "on_generate" },
+    { "id": "resultBox", "kind": "Panel", "parent": "tabs", "page": 1, "x": 12, "y": 10, "width": 576, "height": 204, "anchorX": "stretch", "anchorY": "stretch" },
+    { "id": "output", "kind": "TextArea", "parent": "resultBox", "text": "", "x": 8, "y": 8, "width": 556, "height": 184, "anchorX": "stretch", "anchorY": "stretch" },
+    { "id": "replace", "kind": "Button", "parent": "tabs", "page": 1, "text": "替换原文", "x": 464, "y": 226, "width": 124, "height": 36, "enabled": false, "anchorX": "right", "anchorY": "bottom", "handler": "on_replace" }
+  ]
+}

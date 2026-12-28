@@ -41,7 +41,7 @@
    <DockPanel>
     <TextBlock Text="{DynamicResource iToolbox}" Style="{StaticResource PanelTitle}" DockPanel.Dock="Top"/>
     <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Name="ToolboxScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Name="Toolbox" Margin="7,2,7,12"/>
     </ScrollViewer>
    </DockPanel>
@@ -95,6 +95,8 @@
                      HorizontalAlignment="Right" Margin="0,0,14,0" Foreground="{StaticResource Muted}"/>
          </Grid>
          <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource Line}"/>
+         <StackPanel Name="TopBars" DockPanel.Dock="Top"/>
+         <StackPanel Name="BottomBars" DockPanel.Dock="Bottom"/>
          <Canvas Name="Artboard" Background="#FFFFFF" AllowDrop="True" Drop="DropControl" DragOver="DragControl"
                  Focusable="True" ClipToBounds="True" MouseLeftButtonDown="SelectForm" MouseMove="MoveWidget"
                  MouseLeftButtonUp="FinishMove" LostMouseCapture="LostCapture"/>

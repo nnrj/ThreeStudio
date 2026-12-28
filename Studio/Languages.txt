@@ -18,6 +18,30 @@ Toolbox|Toolbox|工具箱|工具箱|ツールボックス|Boîte à outils|Ко�
 Common|Common|常用控件|常用控制項|基本|Général|Основные
 Input|Input & data|输入与数据|輸入與資料|入力とデータ|Saisie et données|Данные
 Graphics|Graphics|图形|圖形|グラフィック|Graphismes|Графика
+Containers|Containers|容器|容器|コンテナー|Conteneurs|Контейнеры
+Bars|Menus & bars|菜单和栏|功能表與列|メニューとバー|Menus et barres|Меню и панели
+Panel|Panel|面板|面板|パネル|Panneau|Панель
+GroupBox|Group box|分组框|群組方塊|グループボックス|Groupe|Группа
+TabControl|Tabs|选项卡|索引標籤|タブ|Onglets|Вкладки
+MenuBar|Menu bar|菜单栏|功能表列|メニューバー|Barre de menus|Строка меню
+ToolBar|Toolbar|工具栏|工具列|ツールバー|Barre d’outils|Панель инструментов
+StatusBar|Status bar|状态栏|狀態列|ステータスバー|Barre d’état|Строка состояния
+Parent|Container|所属容器|所屬容器|親コンテナー|Conteneur|Контейнер
+Page|Tab page|所属页|所屬分頁|所属タブ|Onglet|Вкладка
+StartupPage|Initial tab|启动页|啟動分頁|初期タブ|Onglet initial|Начальная вкладка
+PageOne|General|常规|一般|一般|Général|Общие
+PageTwo|Options|选项|選項|オプション|Options|Параметры
+MenuFile|File|文件|檔案|ファイル|Fichier|Файл
+MenuHelp|Help|帮助|說明|ヘルプ|Aide|Справка
+MenuAbout|About|关于|關於|バージョン情報|À propos|О программе
+TabNames|Tab titles|标签页名称|分頁名稱|タブ名|Titres des onglets|Названия вкладок
+MenuEntries|Menu > command|菜单 > 命令|功能表 > 命令|メニュー > コマンド|Menu > commande|Меню > команда
+ToolEntries|Toolbar commands|工具栏命令|工具列命令|ツールバーの項目|Commandes|Команды панели
+EntriesHint|One entry per line. Use - for a separator.|每行一项。用 - 表示分隔线。|每行一項。用 - 表示分隔線。|1 行に 1 項目。区切りには - を使います。|Une entrée par ligne. Utilisez - comme séparateur.|По одному пункту в строке. Разделитель — дефис.
+PageHint|One tab title per line.|每行一个标签页名称。|每行一個分頁名稱。|1 行に 1 つのタブ名。|Un titre par ligne.|По одной вкладке в строке.
+DockHint|Docked automatically. One per form.|自动停靠，每个窗体限一个。|自動停駐，每個表單限一個。|自動配置。各フォームに 1 つ。|Ancrage automatique. Un par fenêtre.|Автопривязка. Один на форму.
+ContainerHint|Drop controls inside or select a container before adding.|可将控件拖入容器，也可选中容器后添加。|將控制項拖入容器，或先選取容器再加入。|ドラッグするかコンテナーを選んで追加します。|Déposez les composants ici ou sélectionnez le conteneur avant l’ajout.|Перетащите элементы внутрь или выберите контейнер перед добавлением.
+BarEventHint|Read the command index with value. Separators count from zero too.|用 value 读取命令索引。从 0 开始，分隔线也占一项。|用 value 讀取命令索引。從 0 開始，分隔線也算一項。|value で 0 からの番号を取得。区切りも数えます。|Lisez l’indice avec value. Il part de 0 et inclut les séparateurs.|Индекс команды в value начинается с 0 и учитывает разделители.
 Design|Design|设计|設計|デザイン|Conception|Дизайн
 Code|Code|代码|程式碼|コード|Code|Код
 Assistant|AI assistant|AI 助手|AI 助理|AI アシスタント|Assistant IA|Ассистент ИИ

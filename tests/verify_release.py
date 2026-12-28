@@ -3,6 +3,7 @@ import ctypes as ct
 from ctypes import wintypes as win
 from pathlib import Path
 import json
+import os
 import posixpath
 import re
 import subprocess
@@ -101,7 +102,7 @@ def verify():
         start.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         start.wShowWindow = 0
         with subprocess.Popen([target / "ThreeStudio.exe", project / "project.three"],
-                              cwd=target, startupinfo=start) as app:
+                              cwd=target, startupinfo=start, env=dict(os.environ,THREESTUDIO_UI_TEST="1")) as app:
             check_studio(app)
 
         def run_cli(*args):
@@ -129,7 +130,7 @@ def verify():
         hello = target / "HelloForms"
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")
         (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
-        for folder in (project, target / "Examples" / "LineTidy", hello):
+        for folder in (project, target / "Examples" / "LineTidy", target / "Examples" / "ListMaker", hello):
             assert run_cli("test", folder, "--steps", folder / "steps.json")["passed"], folder
         run_cli("add-module", hello, "--source", "ResultForm.rs", "--form", "ResultForm")
         run_cli("bind", hello, "--id", "back")
@@ -140,7 +141,7 @@ def verify():
         with zipfile.ZipFile(artifact["zip"]) as package:
             assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
             assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()
-        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, forms and module tutorial OK")
+        print("Portable ZIP, IDE launch, Rust SDK, TextMeter, LineTidy, ListMaker, forms and module tutorial OK")
 
 if __name__ == "__main__":
     verify()

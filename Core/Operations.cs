@@ -17,12 +17,12 @@ public static class Operations
             ["form.add"] = "id, title?, width?, height? (secondary window, default size 420x280)",
             ["form.set"] = "form? (default MainForm), title?, width?, height?, id? (rename secondary), name?, version? (main only)",
             ["form.remove"] = "id (removes secondary window, its controls and incoming button links, keeps event source)",
-            ["component.add"] = "form? (default MainForm), kind, id?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm?",
-            ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm? }",
+            ["component.add"] = "form? (default MainForm), kind, id?, parent?, page?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm?",
+            ["component.set"] = "id, properties { id?, parent?, page?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm? }",
             ["component.remove"] = "id",
             ["layout.arrange"] = "ids[], action (see layout.actions, first ID is the alignment and size reference)",
-            ["layout.move"] = "ids[], dx? and/or dy? (translate), or form, x? and y? (transfer to another form, keep IDs)",
-            ["layout.copy"] = "ids[], form? (destination, default same form), x? and y? (absolute top left, default offset)",
+            ["layout.move"] = "ids[], dx? and/or dy? (translate), or form?, parent?, page?, x? and y? (transfer a subtree, keep IDs)",
+            ["layout.copy"] = "ids[], form?, parent?, page?, x? and y? (absolute top left, default offset)",
             ["layout.remove"] = "ids[] (remove controls, keep event code)",
             ["layout.anchor"] = "ids[], anchorX? and/or anchorY?",
             ["event.bind"] = "id, file? (create a missing handler in this file, the form module or main)",
@@ -33,11 +33,15 @@ public static class Operations
             ["project.check"] = "validate a project or preflight args.commands",
             ["preview.run"] = "form? (default MainForm), native preview with button links but no user code",
             ["build.run"] = "build Windows x64 output", ["app.run"] = "build and launch",
-            ["app.test"] = "steps [{op:setText,id,text}, {op:click,id}, {op:setValue,id,value}, {op:expect,id,properties}, {op:expectForm,id,visible}, {op:closeForm,id}]",
+            ["app.test"] = "steps [{op:setText,id,text}, {op:click,id,index? (required for menu or toolbar)}, {op:setValue,id,value}, {op:expect,id,properties}, {op:expectForm,id,visible}, {op:closeForm,id}]",
             ["debug.run"] = "build, launch and trace control events", ["package.zip"] = "portable archive",
             ["package.build"] = "portable archive and installer, iscc?", ["tools.list"] = "iscc?"
         },
-        layout = new { actions = ControlLayout.Actions, ids = "Distinct IDs from one form. spaceX and spaceY need three or more controls and keep the endpoints.",
+        containers = new { parent = "Panel, GroupBox or TabControl ID on the same form. Empty string or @form for root. Use local x/y inside the content area.",
+            padding = "Panel 2, GroupBox 8 with top 24, TabControl 6 with top 32 (logical pixels).",
+            tabs = "TabControl text Page 1|Page 2, initial value and child page are zero-based. setValue changes pages.",
+            bars = "One MenuBar (File>Open|File>-|File>Save|Help>About), ToolBar (Open|-|Save) and StatusBar per form. Auto-docked. One handler per menu or toolbar. Read command index using value (zero-based, separators count). Set status text via the text setter." },
+        layout = new { actions = ControlLayout.Actions, ids = "Distinct sibling IDs from one parent and page. Container copy and delete include all descendants. spaceX and spaceY need three or more controls and keep the endpoints.",
             anchorX = "left, center, right, stretch", anchorY = "top, center, bottom, stretch",
             resize = "form.set width and height apply anchors. Old stretchX and stretchY are still supported." },
         forms = "MainForm is the main window. Controls have project-wide unique IDs. Button targetForm opens a form after its handler, @hide hides its own secondary window. Use an empty string to clear.",
@@ -113,14 +117,28 @@ public static class Operations
                     if (!Project.Kinds.Contains(kind)) throw new InvalidDataException("Unknown component: " + kind);
                     var c = Project.MakeWidget(kind, args["id"]?.GetValue<string>() ?? p.NextId(kind), 16, 16);
                     SetProperties(c, args, adding: true);
-                    p.Form(args["form"]?.GetValue<string>() ?? Project.Main).Controls.Add(c);
+                    var host = p.Form(args["form"]?.GetValue<string>() ?? Project.Main);
+                    if (c.IsBar) ControlTree.SizeBar(host,c);
+                    host.Controls.Add(c);
                     break;
                 case "component.set":
-                    SetProperties(p.Find(String(args, "id")), Obj(args["properties"]), adding: false);
+                    var w = p.Find(String(args,"id"));
+                    var owner = p.Layouts().First(f => f.Controls.Contains(w));
+                    var original = w.Copy();
+                    SetProperties(w,Obj(args["properties"]),adding:false);
+                    if (w.IsBar) ControlTree.SizeBar(owner,w);
+                    if (w.IsContainer)
+                    {
+                        if (w.Id != original.Id)
+                            foreach (var child in owner.Controls.Where(item => item.Parent == original.Id)) child.Parent = w.Id;
+                        ControlLayout.ResizeChildren(owner,w.Id,w.Width-original.Width,w.Height-original.Height);
+                    }
                     break;
                 case "component.remove":
-                    var itemToRemove = p.Find(String(args, "id"));
-                    p.Layouts().First(f => f.Controls.Contains(itemToRemove)).Controls.Remove(itemToRemove);
+                    var itemToRemove = p.Find(String(args,"id"));
+                    var layout = p.Layouts().First(f => f.Controls.Contains(itemToRemove));
+                    var branch = ControlTree.Branch(layout,[itemToRemove]).ToHashSet();
+                    layout.Controls.RemoveAll(branch.Contains);
                     break;
                 case "layout.arrange" or "layout.move" or "layout.copy" or "layout.remove" or "layout.anchor":
                     EditLayout(p,op,args);
@@ -162,9 +180,10 @@ public static class Operations
                 if (value == null || (key != "ids" && !keys.Contains(key)))
                     throw new InvalidDataException($"Invalid argument for {op}: {key}");
         }
+        var branch = ControlTree.Branch(form,items);
         void RemoveGroup()
         {
-            var chosen = items.ToHashSet();
+            var chosen = branch.ToHashSet();
             form.Controls.RemoveAll(chosen.Contains);
         }
         switch (op)
@@ -173,22 +192,26 @@ public static class Operations
                 Allow("action");
                 ControlLayout.Arrange(form,items,String(args,"action"));
                 break;
-            case "layout.move" when !args.ContainsKey("form"):
+            case "layout.move" when !args.ContainsKey("form") && !args.ContainsKey("parent") && !args.ContainsKey("page"):
                 Allow("dx","dy");
                 if (args["dx"] == null && args["dy"] == null) throw new InvalidDataException("Expected dx or dy.");
                 ControlLayout.Move(form,items,Number("dx") ?? 0,Number("dy") ?? 0);
                 break;
             case "layout.move":
             case "layout.copy":
-                Allow("form","x","y");
+                Allow("form","parent","page","x","y");
                 var destination = args["form"] == null ? form : p.Form(String(args,"form"));
+                string? parent = args["parent"] == null ? (destination == form ? items[0].Parent : null)
+                    : ParentId(String(args,"parent"));
+                int page = Number("page") ?? (destination == form && parent == items[0].Parent ? items[0].Page : 0);
                 bool cut = op == "layout.move";
                 if (cut)
                 {
-                    if (destination == form) throw new InvalidDataException("Use dx or dy to move within the same form.");
+                    if (destination == form && parent == items[0].Parent && page == items[0].Page)
+                        throw new InvalidDataException("Use dx or dy to move within the same container.");
                     RemoveGroup();
                 }
-                ControlLayout.Paste(p,destination,items,cut,Number("x"),Number("y"));
+                ControlLayout.Paste(p,destination,branch,items.Length,parent,page,cut,Number("x"),Number("y"));
                 break;
             case "layout.remove":
                 Allow();
@@ -196,12 +219,15 @@ public static class Operations
                 break;
             case "layout.anchor":
                 Allow("anchorX","anchorY");
+                if (items[0].IsBar) throw new InvalidDataException("Bars dock automatically.");
                 string? x = args["anchorX"]?.GetValue<string>(), y = args["anchorY"]?.GetValue<string>();
                 if (x == null && y == null) throw new InvalidDataException("Expected anchorX or anchorY.");
                 foreach (var c in items) c.SetAnchors(x,y);
                 break;
         }
     }
+
+    static string? ParentId(string value) => value is "" or "@form" ? null : value;
 
     static void SetProperties(Widget w, JsonObject properties, bool adding)
     {
@@ -215,6 +241,11 @@ public static class Operations
             {
                 case "kind" when adding: break;
                 case "form" when adding: break;
+                case "parent":
+                    w.Parent = ParentId(val.GetValue<string>());
+                    if (!properties.ContainsKey("page")) w.Page = 0;
+                    break;
+                case "page": w.Page = val.GetValue<int>(); break;
                 case "id": w.Id = val.GetValue<string>(); break;
                 case "targetForm": w.TargetForm = val.GetValue<string>() is { Length: > 0 } id ? id : null; break;
                 case "text": w.Text = val.GetValue<string>(); break;

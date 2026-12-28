@@ -20,7 +20,7 @@ foreach ($file in 'ThreeUI.h','ThreeUI.lib','start.obj','ThreeUI.dll','PythonHos
     Copy-Item -LiteralPath "$build\sdk\$file" -Destination "$dest\sdk" -Force
 }
 Copy-Item -Path "$root\Sdk\*.in" -Destination "$dest\sdk" -Force
-$samples = foreach ($name in 'TextMeter','LineTidy') {
+$samples = foreach ($name in 'TextMeter','LineTidy','ListMaker') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
 $samples += 'Examples/LineTidy/Options.rs'
@@ -46,6 +46,8 @@ if ($Test) {
     if ($LASTEXITCODE) { throw 'Source module tests failed.' }
     & python "$root\tests\verify_layout.py"
     if ($LASTEXITCODE) { throw 'Layout tests failed.' }
+    & python "$root\tests\verify_containers.py"
+    if ($LASTEXITCODE) { throw 'Container tests failed.' }
 }
 if (!$NoInstaller) {
     if (!$Inno) {

@@ -33,6 +33,104 @@ internal static class Program
 
     static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
+    static IEnumerable<T> Below<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); ++i)
+        {
+            var item = VisualTreeHelper.GetChild(root,i);
+            if (item is T found) yield return found;
+            foreach (var child in Below<T>(item)) yield return child;
+        }
+    }
+
+    static void CheckContainers(MainWindow window, string root, string lang)
+    {
+        var dir = Path.Combine(root,Guid.NewGuid().ToString("N"));
+        var sample = ProjectStore.Load(Path.Combine(root,"..","..","Examples","ListMaker"));
+        ProjectStore.Save(dir,sample,null);
+        window.OpenProject(dir);
+        T Find<T>(string name) => (T)window.FindName(name);
+        var art = Find<Canvas>("Artboard");
+        var inspector = Find<StackPanel>("Inspector");
+        var toolbar = Find<WrapPanel>("Toolbar").Children.OfType<Button>().ToArray();
+        Project Current() => Wire.Parse(Find<TextBox>("Description").Text);
+        void Select(string id)
+        {
+            window.StartWidget(id,new Point(10,10),false,false);
+            window.EndDrag();
+            window.UpdateLayout();
+        }
+        void Tool(string key) => Click(Find<StackPanel>("Toolbox").Children.OfType<Button>().Single(b => Equals(b.Tag,key)));
+        void Layout(string key) => Click(Find<StackPanel>("LayoutTools").Children.OfType<Button>().Single(b => Equals(b.Tag,key)));
+        Grid Frame(string id) => Below<Grid>(art).Single(g => Equals(g.Tag,id));
+        void Apply() => Click(inspector.Children.OfType<Button>().First());
+        void Page(int index)
+        {
+            window.UpdateLayout();
+            Click(Below<Button>(Frame("tabs")).Single(b => Equals(b.Tag,index)));
+            window.UpdateLayout();
+        }
+        Find<ScrollViewer>("ToolboxScroll").ScrollToBottom();
+        Select("tabs");
+        Check(art.Children.Count == 1 && Find<StackPanel>("TopBars").Children.Count == 2 &&
+              Find<StackPanel>("BottomBars").Children.Count == 1, "automatic bar docking");
+        Check(Frame("input").IsVisible && !Frame("output").IsVisible,"initial nested visibility");
+        if (lang is "zh-Hans" or "ru") Render(window,Path.Combine(root,"containers-"+lang+".png"));
+        window.StartMarquee(new Point(24,265),false,"tabs");
+        window.DragTo(new Point(615,316));
+        window.EndDrag();
+        var peers = inspector.Children.OfType<ComboBox>().Single(c => c.Name == "Reference");
+        Check(peers.Items.Count == 2 && peers.Items.Contains("generate") && peers.Items.Contains("skip"),
+            "marquee stays within the visible page");
+        window.StartWidget("lines",new Point(600,258),false,false,resize:true);
+        window.DragTo(new Point(608,265));
+        window.DragTo(new Point(612,270));
+        window.EndDrag();
+        var bigger = Current();
+        Check(bigger.Find("lines").Width > 576 && bigger.Find("input").Width == bigger.Find("lines").Width-32,
+            "resizing a group stretches its child");
+        Click(toolbar[4]);
+        Page(1);
+        Check(Frame("output").IsVisible && !Frame("input").IsVisible &&
+              Current().Find("tabs").Value == 0, "designer only page switch");
+        Tool("Button");
+        Check(Current().Find("button1") is { Parent:"tabs",Page:1 }, "add to active page");
+        var parent = inspector.Children.OfType<ComboBox>().Single(b => b.Name == "Parent");
+        parent.SelectedItem = "resultBox";
+        Apply();
+        Check(Current().Find("button1") is { Parent:"resultBox",Page:0,Y: <= 166 }, "fit inside smaller container");
+        Click(toolbar[4]);
+        Click(toolbar[4]);
+        Select("resultBox");
+        Layout("Duplicate");
+        Check(Current().Find("outputCopy").Parent == "resultBoxCopy" && Current().Find("resultBoxCopy").Page == 1,
+            "duplicate a whole container");
+        Click(toolbar[4]);
+        Select("lines");
+        Layout("Copy");
+        Page(1);
+        Layout("Paste");
+        Check(Current().Find("linesCopy") is { Parent:"tabs",Page:1 } && Current().Find("inputCopy").Parent == "linesCopy",
+            "paste a subtree to another tab");
+        Click(Find<StackPanel>("InspectorTools").Children.OfType<Button>().First());
+        Check(Current().Controls.Count == sample.Controls.Count,"cascade delete");
+        Select("tabs");
+        inspector.Children.OfType<ComboBox>().Single(b => b.Name == "StartupPage").SelectedIndex = 1;
+        Apply();
+        Tool("MenuBar");
+        Check(Find<StackPanel>("TopBars").Children.Count == 2,"select existing menu");
+        var entries = inspector.Children.OfType<TextBox>().Single(b => b.Name == "Entries");
+        string newItem = lang == "zh-Hans" ? "帮助>使用指南" : "Help>Index";
+        entries.Text += Environment.NewLine+newItem;
+        Apply();
+        if (lang == "zh-Hans") Render(window,Path.Combine(root,"bar-editor.png"));
+        Check(Current().Find("menu").Text.EndsWith("|"+newItem,StringComparison.Ordinal),"edit command list");
+        Click(toolbar[2]);
+        window.OpenProject(dir);
+        window.UpdateLayout();
+        Check(ProjectStore.Load(dir).Find("tabs").Value == 1 && Frame("output").IsVisible,"saved startup page");
+    }
+
     static void CheckLayout(MainWindow window, string root, string lang)
     {
         bool zh = lang == "zh-Hans";
@@ -290,6 +388,7 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        Environment.SetEnvironmentVariable("THREESTUDIO_UI_TEST","1");
         var cpp = Project.Create("Prototype","cpp",true);
         Check(Languages.HandlerOffset(cpp,"on_go") == cpp.Code.IndexOf("on_go",StringComparison.Ordinal),
             "single-file handler offset");
@@ -461,6 +560,7 @@ internal static class Program
                 Render(window,Path.Combine(root,"modules.png"));
             }
             CheckLayout(window,root,lang);
+            CheckContainers(window,root,lang);
             window.Close();
             Console.WriteLine(lang + " OK");
         }

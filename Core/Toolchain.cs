@@ -368,13 +368,27 @@ public static class Builder
                 var owner = layouts.First(f => f.Controls.Contains(w));
                 if (!state["forms"]![owner.Id]!["visible"]!.GetValue<bool>())
                     throw new InvalidDataException($"Cannot interact with {id} on hidden form {owner.Id}.");
+                if (state["controls"]![id]!["visible"]!.GetValue<bool>() == false)
+                    throw new InvalidDataException($"Cannot interact with {id} on an inactive page.");
                 int action = op switch
                 {
                     "setText" when w.Kind is "TextBox" or "TextArea" => 1,
                     "click" when w.Kind is "Button" or "CheckBox" or "RadioButton" => 2,
-                    "setValue" when w.Kind is "Slider" or "ListBox" or "ComboBox" => 3,
+                    "setValue" when w.Kind is "Slider" or "ListBox" or "ComboBox" or "TabControl" => 3,
+                    "click" when w.Kind is "MenuBar" or "ToolBar" => 5,
                     _ => throw new InvalidDataException($"Unsupported step {op} for {w.Kind}")
                 };
+                int arg = action switch {
+                    3 => step["value"]!.GetValue<int>(),
+                    5 => step["index"]?.GetValue<int>() ?? throw new InvalidDataException("Specify a command index."),
+                    _ => 0
+                };
+                if (action == 5 || w.Kind == "TabControl")
+                {
+                    var entries = w.Text.Split('|');
+                    if (arg < 0 || arg >= entries.Length || (action == 5 && ControlTree.IsSeparator(w,entries[arg])))
+                        throw new InvalidDataException($"Invalid index for {id}: {arg}");
+                }
                 writer.Write(action);
                 writer.Write(controls.IndexOf(w));
                 if (action == 1)
@@ -384,7 +398,7 @@ public static class Builder
                     writer.Write(bytes.Length);
                     await pipe.WriteAsync(bytes,time.Token);
                 }
-                else writer.Write(action == 3 ? step["value"]!.GetValue<int>() : 0);
+                else writer.Write(arg);
                 state = await State();
             }
             writer.Write(0);

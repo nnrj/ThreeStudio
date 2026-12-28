@@ -38,7 +38,8 @@ public static class NativeForm
             writer.Write(bytes);
         }
         // Private runtime format. The editable project schema is independent of it.
-        writer.Write(2);
+        writer.Write(3);
+        var indices = p.AllControls().Select((w,i) => (w.Id,i)).ToDictionary(pair => pair.Id,pair => pair.i);
         var layouts = p.Layouts().ToList();
         writer.Write(layouts.Count);
         writer.Write(layouts.IndexOf(p.Form(startupForm)));
@@ -66,6 +67,11 @@ public static class NativeForm
             int xFlags = c.Horizontal switch { "stretch" => 2, "right" => 8, "center" => 16, _ => 0 };
             int yFlags = c.Vertical switch { "stretch" => 4, "bottom" => 32, "center" => 64, _ => 0 };
             writer.Write((c.Enabled ? 1 : 0) | xFlags | yFlags);
+            writer.Write(c.Parent == null ? -1 : indices[c.Parent]);
+            writer.Write(c.Page);
+            var inset = c.IsContainer ? ControlTree.Inner(c) : default;
+            writer.Write(inset.X);
+            writer.Write(inset.Y);
             if (c.Kind == "Model3D") WriteMesh(writer, directory, c.Text);
             else writer.Write(0);
         }

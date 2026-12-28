@@ -12,6 +12,8 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+# Keep native test windows offscreen and prevent them from taking keyboard focus.
+os.environ["THREESTUDIO_UI_TEST"] = "1"
 CLI = ROOT / "dist" / "three.exe"
 LANGUAGES = ("cpp", "rust", "asm", "python", "java", "c", "vbnet", "csharp")
 user = ct.WinDLL("user32", use_last_error=True)
@@ -82,7 +84,7 @@ def verify_components(folder):
     kinds = cli("discover", "--json")["components"]
     cli("new", folder, "--lang", "python", "--name", "Widgets", "--json")
     (folder / "triangle.obj").write_text("v 0 0 0\nv 0 1 0\nv 1 0 0\nf 1 2 3\n", encoding="utf-8")
-    changes = [{"op": "form.set", "args": {"width": 1024, "height": 760}}]
+    changes = [{"op": "form.set", "args": {"width": 1024, "height": 940}}]
     for i, kind in enumerate(kinds):
         widget = {"id": kind.lower(), "kind": kind, "x": 12+(i%4)*252, "y": 10+(i//4)*185}
         if kind == "Model3D":
@@ -112,8 +114,8 @@ def on_button():
         {"op": "expect", "id": "progressbar", "properties": {"value": 62}},
     ]
     result = cli("json", request={"op": "app.test", "project": str(folder), "args": {"steps": steps}})
-    assert len(result["state"]["controls"]) == len(kinds) == 14
-    print("All 14 controls, OBJ import and widget events OK", flush=True)
+    assert len(result["state"]["controls"]) == len(kinds) == 20
+    print("All 20 controls, OBJ import and widget events OK", flush=True)
 
 def verify():
     (ROOT / "build").mkdir(exist_ok=True)
