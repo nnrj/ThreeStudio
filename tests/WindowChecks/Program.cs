@@ -286,6 +286,7 @@ internal static class Program
         demo.Modules = [new() { File = "Greeting.rs", Form = "MainForm", Code = demo.Code }];
         demo.Code = "// on_go is defined in Greeting.rs\n";
         demo.Title = "Test " + Guid.NewGuid().ToString("N");
+        demo.Controls.Add(new Widget { Id="menu", Kind="MenuBar", Text="File>New|File>Greeting", Handler="on_go" });
         demo.Form("ResultForm").Title = demo.Title + " Result";
         ProjectStore.Save(dir,demo,null);
         window.OpenProject(dir);
@@ -309,6 +310,15 @@ internal static class Program
         {
             var main = IntPtr.Zero;
             Until(() => IsWindowVisible(main = FindWindow("ThreeUI.Form",demo.Title)), "launch debug app");
+            Check(PostMessage(main,0x0111,2001,0), "select menu command");
+            Until(() => output[0].IsEnabled, "pause on menu command");
+            var watched = Find<StackPanel>("Watches").Children.OfType<StackPanel>()
+                .SelectMany(p => p.Children.OfType<TextBlock>()).Select(t => t.Text).ToArray();
+            Check(watched.Contains("[1] Greeting") && watched.Any(t => t.EndsWith(" · " + L.T("Hidden"))),
+                "debugger shows command index and hidden controls");
+            Click(output[0]);
+            Until(() => output[0].IsEnabled && Find<TextBlock>("WatchEvent").Text.Contains(L.T("AfterEvent")), "menu result");
+            Click(output[0]);
             Check(PostMessage(main,0x0111,104,0), "send WM_COMMAND");
             Until(() => output[0].IsEnabled, "first pause");
             Check(Find<DockPanel>("WatchPane").IsVisible && Find<TextBox>("Source").SelectedText == "on_go" &&

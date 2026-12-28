@@ -126,7 +126,11 @@ def check_project(folder, language):
         command("component.add", form="Settings", id="apply", kind="Button", y=70, handler="on_apply"),
         command("form.set", form="Settings", id="Prefs", width=330),
         command("form.add", id="Done", title=name + " Done"),
-        command("component.add", form="Done", id="confirm", kind="Button", targetForm="@hide"),
+        # A child can precede its parent. The event index still follows file order.
+        command("component.add", form="Done", id="confirm", kind="Button", targetForm="@hide",parent="tabs",page=1),
+        command("component.add", form="Done", id="tabs", kind="TabControl", text="Summary|Finish", handler="on_go"),
+        command("component.add", form="Done", id="menu", kind="MenuBar", text="File>Go|File>-|File>Run", handler="on_go"),
+        command("component.add", form="Done", id="tools", kind="ToolBar", text="Go|Run", handler="on_go"),
         command("code.set", code=p["code"] + HANDLERS[language]),
     ])
     saved = cli("inspect", folder, "--json")
@@ -158,10 +162,27 @@ def check_project(folder, language):
         {"op":"expect","id":"output","properties":{"text":"跨窗口 🌐"}},
         {"op":"expectForm","id":"Prefs","visible":False},
         {"op":"expectForm","id":"Done","visible":True},
+        {"op":"expect","id":"confirm","properties":{"visible":False}},
+    ]
+    for trigger, expected in [
+        ({"op":"click","id":"menu","index":2},dict(value=2,text="Run")),
+        ({"op":"click","id":"tools","index":0},dict(value=0,text="Go")),
+        ({"op":"setValue","id":"tabs","value":1},dict(value=1,text="Finish")),
+    ]:
+        source = trigger["id"]
+        greeting = source if language == "asm" else "Hello, " + source
+        steps.extend([
+            {"op":"setText","id":"name","text":source},
+            trigger,
+            {"op":"expect","id":source,"properties":expected},
+            {"op":"expect","id":"output","properties":{"text":greeting}},
+        ])
+    steps.extend([
+        {"op":"expect","id":"confirm","properties":{"visible":True}},
         {"op":"click","id":"confirm"},
         {"op":"expectForm","id":"Done","visible":False},
         {"op":"expectForm","id":"MainForm","visible":True},
-    ]
+    ])
     assert cli("json", request=dict(op="app.test", project=str(folder), args=dict(steps=steps)))["passed"]
     if language == "python":
         cli("json", request=dict(op="app.test", project=str(folder), args=dict(steps=[steps[3]])), fail=True)
@@ -172,7 +193,7 @@ def check_project(folder, language):
         cli("form",folder,"--form","Options","--title","配置","--json")
         updated = cli("add",folder,"--form","Options","--kind","Button","--id","quit","--targetForm","@hide","--json")
         assert updated["project"]["forms"][-1]["controls"][0]["id"] == "quit"
-    print(language, "multi-form events, visibility, reopening and shared data OK", flush=True)
+    print(language, "multi-form events, reopening, shared data, tab and bar commands OK", flush=True)
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="多窗体 ") as tmp:

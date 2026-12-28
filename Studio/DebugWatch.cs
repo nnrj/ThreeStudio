@@ -55,8 +55,10 @@ public partial class MainWindow
                     string text = Operations.String(value,"text");
                     if (text.Length > 120) text = text[..120] + "…";
                     text = text.ReplaceLineEndings(" ↵ ");
-                    if (control.Kind is "CheckBox" or "RadioButton" or "ComboBox" or "ListBox" or "Slider" or "ProgressBar")
+                    if (control.Kind is "CheckBox" or "RadioButton" or "ComboBox" or "ListBox" or "Slider" or
+                        "ProgressBar" or "TabControl" or "MenuBar" or "ToolBar")
                         text = $"[{value["value"]}] {text}";
+                    if (value["visible"]?.GetValue<bool>() == false) text += " · " + T("Hidden");
                     if (!value["enabled"]!.GetValue<bool>()) text += " · " + T("Disabled");
                     return text.Length == 0 ? "“”" : text;
                 }
