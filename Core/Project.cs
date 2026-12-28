@@ -19,6 +19,18 @@ public sealed class Widget
     public bool Enabled { get; set; } = true;
     public bool StretchX { get; set; }
     public bool StretchY { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AnchorX { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AnchorY { get; set; }
+    // An absent anchor keeps old single-form and multi-form layouts unchanged.
+    [JsonIgnore] public string Horizontal => AnchorX ?? (StretchX ? "stretch" : "left");
+    [JsonIgnore] public string Vertical => AnchorY ?? (StretchY ? "stretch" : "top");
+    public void SetAnchors(string? x, string? y)
+    {
+        if (x != null) { AnchorX = x; StretchX = false; }
+        if (y != null) { AnchorY = y; StretchY = false; }
+    }
     public string Handler { get; set; } = "";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TargetForm { get; set; }
@@ -206,6 +218,10 @@ public sealed partial class Project : IFormLayout
                 throw new InvalidDataException($"Invalid or duplicate identifier: {c.Id}");
             if (c.Handler.Length != 0 && (c.Event == "" || !Regex.IsMatch(c.Handler, @"\A[A-Za-z_][A-Za-z0-9_]{0,79}\z")))
                 throw new InvalidDataException($"Invalid event handler: {c.Handler}");
+            if (c.Horizontal is not ("left" or "center" or "right" or "stretch") ||
+                c.Vertical is not ("top" or "center" or "bottom" or "stretch") ||
+                (c.StretchX && c.AnchorX != null) || (c.StretchY && c.AnchorY != null))
+                throw new InvalidDataException($"Invalid or conflicting anchors: {c.Id}");
             if (c.X < 0 || c.Y < 0 || c.Width < 4 || c.Height < 2 || c.Width > form.Width || c.Height > form.Height ||
                 c.X > form.Width - c.Width || c.Y > form.Height - c.Height)
                 throw new InvalidDataException($"Component outside {form.Id}: {c.Id}");

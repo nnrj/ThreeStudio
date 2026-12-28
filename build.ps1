@@ -44,6 +44,8 @@ if ($Test) {
     if ($LASTEXITCODE) { throw 'Multi-form tests failed.' }
     & python "$root\tests\verify_modules.py"
     if ($LASTEXITCODE) { throw 'Source module tests failed.' }
+    & python "$root\tests\verify_layout.py"
+    if ($LASTEXITCODE) { throw 'Layout tests failed.' }
 }
 if (!$NoInstaller) {
     if (!$Inno) {

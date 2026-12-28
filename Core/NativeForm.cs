@@ -63,7 +63,9 @@ public static class NativeForm
             writer.Write(c.Width);
             writer.Write(c.Height);
             writer.Write(c.Value);
-            writer.Write((c.Enabled ? 1 : 0) | (c.StretchX ? 2 : 0) | (c.StretchY ? 4 : 0));
+            int xFlags = c.Horizontal switch { "stretch" => 2, "right" => 8, "center" => 16, _ => 0 };
+            int yFlags = c.Vertical switch { "stretch" => 4, "bottom" => 32, "center" => 64, _ => 0 };
+            writer.Write((c.Enabled ? 1 : 0) | xFlags | yFlags);
             if (c.Kind == "Model3D") WriteMesh(writer, directory, c.Text);
             else writer.Write(0);
         }

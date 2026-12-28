@@ -17,9 +17,14 @@ public static class Operations
             ["form.add"] = "id, title?, width?, height? (secondary window, default size 420x280)",
             ["form.set"] = "form? (default MainForm), title?, width?, height?, id? (rename secondary), name?, version? (main only)",
             ["form.remove"] = "id (removes secondary window, its controls and incoming button links, keeps event source)",
-            ["component.add"] = "form? (default MainForm), kind, id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm?",
-            ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, stretchX?, stretchY?, value?, handler?, targetForm? }",
+            ["component.add"] = "form? (default MainForm), kind, id?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm?",
+            ["component.set"] = "id, properties { id?, x?, y?, width?, height?, text?, enabled?, anchorX?, anchorY?, stretchX?, stretchY?, value?, handler?, targetForm? }",
             ["component.remove"] = "id",
+            ["layout.arrange"] = "ids[], action (see layout.actions, first ID is the alignment and size reference)",
+            ["layout.move"] = "ids[], dx?, dy? (translate together within the form)",
+            ["layout.copy"] = "ids[], form? (destination, default same form), x? and y? (absolute top left, default offset)",
+            ["layout.remove"] = "ids[] (remove controls, keep event code)",
+            ["layout.anchor"] = "ids[], anchorX? and/or anchorY?",
             ["event.bind"] = "id, file? (create a missing handler in this file, the form module or main)",
             ["module.add"] = "file, form?, code? (additional source file, optional default for new handlers on a form)",
             ["module.remove"] = "file (exclude a module from the build, leave saved source on disk)",
@@ -32,6 +37,9 @@ public static class Operations
             ["debug.run"] = "build, launch and trace control events", ["package.zip"] = "portable archive",
             ["package.build"] = "portable archive and installer, iscc?", ["tools.list"] = "iscc?"
         },
+        layout = new { actions = ControlLayout.Actions, ids = "Distinct IDs from one form. spaceX and spaceY need three or more controls and keep the endpoints.",
+            anchorX = "left, center, right, stretch", anchorY = "top, center, bottom, stretch",
+            resize = "form.set width and height apply anchors. Old stretchX and stretchY are still supported." },
         forms = "MainForm is the main window. Controls have project-wide unique IDs. Button targetForm opens a form after its handler, @hide hides its own secondary window. Use an empty string to clear.",
         sources = "code is the main source. moduleCode maps additional filenames to source. Use plain names with the same extension as main, e.g. Options.rs. Build order is main then modules in project order, in one scope.",
         example = new { op = "component.add", project = "Hello", args = new { kind = "Button", id = "ok", text = "OK" } },
@@ -67,6 +75,7 @@ public static class Operations
                         form = extra;
                     }
                     else form = p.Form(args["form"]?.GetValue<string>() ?? Project.Main);
+                    int oldWidth = form.Width, oldHeight = form.Height;
                     foreach (var (key, value) in args)
                     {
                         if (value == null) throw new InvalidDataException(key);
@@ -88,6 +97,8 @@ public static class Operations
                             default: throw new InvalidDataException("Unknown form property: " + key);
                         }
                     }
+                    if (!adding && (oldWidth != form.Width || oldHeight != form.Height))
+                        ControlLayout.ResizeForm(form,oldWidth,oldHeight);
                     break;
                 case "form.remove":
                     if (p.Form(String(args,"id")) is not ExtraForm removed)
@@ -110,6 +121,9 @@ public static class Operations
                 case "component.remove":
                     var itemToRemove = p.Find(String(args, "id"));
                     p.Layouts().First(f => f.Controls.Contains(itemToRemove)).Controls.Remove(itemToRemove);
+                    break;
+                case "layout.arrange" or "layout.move" or "layout.copy" or "layout.remove" or "layout.anchor":
+                    EditLayout(p,op,args);
                     break;
                 case "event.bind":
                     Languages.Bind(p, p.Find(String(args, "id")), args["file"]?.GetValue<string>());
@@ -136,8 +150,42 @@ public static class Operations
         return p;
     }
 
+    static void EditLayout(Project p, string op, JsonObject args)
+    {
+        var ids = args["ids"]?.AsArray().Select(n => n?.GetValue<string>() ?? "").ToArray()
+            ?? throw new InvalidDataException("Missing control IDs.");
+        var (form,items) = ControlLayout.Group(p,ids);
+        int? Number(string key) => args[key]?.GetValue<int>();
+        switch (op)
+        {
+            case "layout.arrange":
+                ControlLayout.Arrange(form,items,String(args,"action"));
+                break;
+            case "layout.move":
+                if (args["dx"] == null && args["dy"] == null) throw new InvalidDataException("Expected dx or dy.");
+                ControlLayout.Move(form,items,Number("dx") ?? 0,Number("dy") ?? 0);
+                break;
+            case "layout.copy":
+                var destination = args["form"] == null ? form : p.Form(String(args,"form"));
+                ControlLayout.Paste(p,destination,items,x:Number("x"),y:Number("y"));
+                break;
+            case "layout.remove":
+                var chosen = items.ToHashSet();
+                form.Controls.RemoveAll(chosen.Contains);
+                break;
+            case "layout.anchor":
+                string? x = args["anchorX"]?.GetValue<string>(), y = args["anchorY"]?.GetValue<string>();
+                if (x == null && y == null) throw new InvalidDataException("Expected anchorX or anchorY.");
+                foreach (var c in items) c.SetAnchors(x,y);
+                break;
+        }
+    }
+
     static void SetProperties(Widget w, JsonObject properties, bool adding)
     {
+        foreach (string axis in new[] { "X","Y" })
+            if (properties["anchor"+axis] != null && properties["stretch"+axis]?.GetValue<bool>() == true)
+                throw new InvalidDataException("Conflicting anchors on axis " + axis);
         foreach (var (key, val) in properties)
         {
             if (val == null) throw new InvalidDataException("Null property: " + key);
@@ -155,8 +203,14 @@ public static class Operations
                 case "width": w.Width = val.GetValue<int>(); break;
                 case "height": w.Height = val.GetValue<int>(); break;
                 case "enabled": w.Enabled = val.GetValue<bool>(); break;
-                case "stretchX": w.StretchX = val.GetValue<bool>(); break;
-                case "stretchY": w.StretchY = val.GetValue<bool>(); break;
+                case "anchorX": w.SetAnchors(val.GetValue<string>(),null); break;
+                case "anchorY": w.SetAnchors(null,val.GetValue<string>()); break;
+                case "stretchX":
+                    if (properties["anchorX"] == null) { w.StretchX = val.GetValue<bool>(); w.AnchorX = null; }
+                    break;
+                case "stretchY":
+                    if (properties["anchorY"] == null) { w.StretchY = val.GetValue<bool>(); w.AnchorY = null; }
+                    break;
                 default: throw new InvalidDataException("Unknown component property: " + key);
             }
         }

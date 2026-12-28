@@ -12,13 +12,18 @@ try
     if (args.Length == 0 || args[0] is "help" or "--help" or "-h")
     {
         Console.WriteLine("""
-            ThreeStudio 0.3 · Windows x64
+            ThreeStudio 0.4 · Windows x64
             three new <directory> [--name MyApp] [--lang cpp] [--sample | --template forms]
             three inspect|check|preview|build|run|debug|zip|package <directory> [--iscc PATH]
             three add-form <directory> --id Options [--title Options] [--width 420 --height 280]
             three remove-form <directory> --id Options
             three add <directory> --kind Button --id go --x 16 --y 20 --text OK [--form MainForm] [--targetForm Options]
             three set <directory> --id go --text "Go"
+            three arrange <directory> --ids one,two,three --action left
+            three move <directory> --ids one,two --dx 8 --dy -4
+            three copy <directory> --ids one,two [--form Options] [--x 24 --y 16]
+            three anchor <directory> --ids one,two [--anchorX right] [--anchorY bottom]
+            three remove <directory> --ids one,two
             three form <directory> [--form MainForm] --title Hello --width 640
             three preview <directory> [--form Options]
             three add-module <directory> --source Options.cpp [--form Options] [--file existing.cpp]
@@ -70,6 +75,7 @@ static JsonObject Parse(string[] tokens)
     {
         "new" => "project.create", "inspect" => "project.get", "check" => "project.check",
         "add" => "component.add", "set" => "component.set", "remove" => "component.remove",
+        "arrange" => "layout.arrange", "move" => "layout.move", "copy" => "layout.copy", "anchor" => "layout.anchor",
         "form" => "form.set", "add-form" => "form.add", "remove-form" => "form.remove",
         "add-module" => "module.add", "remove-module" => "module.remove",
         "bind" => "event.bind", "code" => "code.set",
@@ -94,11 +100,13 @@ static JsonObject Parse(string[] tokens)
             case "source": values["file"] = value; break;
             case "file": values["code"] = File.ReadAllText(value); break;
             case "steps": values["steps"] = JsonNode.Parse(File.ReadAllText(value)); break;
-            case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;
+            case "ids": values[name] = JsonSerializer.SerializeToNode(value.Split(',',StringSplitOptions.TrimEntries)); break;
+            case "dx": case "dy": case "x": case "y": case "width": case "height": case "value": values[name] = int.Parse(value); break;
             case "stretchX": case "stretchY": case "enabled": values[name] = bool.Parse(value); break;
             default: values[name] = value; break;
         }
     }
+    if (op == "component.remove" && values.ContainsKey("ids")) op = "layout.remove";
     if (op == "component.set")
     {
         string id = Operations.String(values, "id");

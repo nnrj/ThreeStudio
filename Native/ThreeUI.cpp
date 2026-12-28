@@ -375,12 +375,17 @@ void makeControl(Widget &c, int index) {
 void resize(Form &f) {
     RECT client{};
     GetClientRect(f.window, &client);
+    // Always reflow from the original 96-DPI layout to avoid rounding drift.
+    int dx = client.right - f.px(f.width);
+    int dy = client.bottom - f.px(f.height);
     for (int i = f.first; i < f.end; ++i) {
         auto &c = widgets[i];
-        int dx = (c.flags & 2) ? client.right - f.px(f.width) : 0;
-        int dy = (c.flags & 4) ? client.bottom - f.px(f.height) : 0;
-        int h = f.px(c.kind == "ComboBox" ? c.h + 180 : c.h);
-        MoveWindow(c.window, f.px(c.x), f.px(c.y), std::max(2, f.px(c.w) + dx), std::max(2, h + dy), TRUE);
+        int x = f.px(c.x) + ((c.flags & 8) ? dx : (c.flags & 16) ? dx / 2 : 0);
+        int y = f.px(c.y) + ((c.flags & 32) ? dy : (c.flags & 64) ? dy / 2 : 0);
+        int w = f.px(c.w) + ((c.flags & 2) ? dx : 0);
+        int h = f.px(c.h) + ((c.flags & 4) ? dy : 0);
+        if (c.kind == "ComboBox") h += f.px(180);
+        MoveWindow(c.window, std::max(0,x), std::max(0,y), std::max(2,w), std::max(2,h), TRUE);
     }
 }
 void updateFont(Form &f) {
