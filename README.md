@@ -1,4 +1,4 @@
-# ThreeStudio 0.4.0
+# ThreeStudio 0.5.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -20,7 +20,7 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | --- | --- |
 | New project / Open `project.three` | Ctrl+N / Ctrl+O |
 | Add a form | Ctrl+Shift+N |
-| Select an area / Toggle a control / Select all on the form | Drag from empty space / Ctrl or Shift + click / Ctrl+A |
+| Select an area / Toggle a control / Select siblings | Drag from empty space / Ctrl or Shift + click / Ctrl+A |
 | Copy / Cut / Paste / Duplicate | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D |
 | Move by 1 or 8 pixels / Cancel drag / Delete selection | Arrow or Shift+Arrow / Esc / Del |
 | Add a source module / Switch source files | Ctrl+Shift+M / Ctrl+Tab |
@@ -34,6 +34,12 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | Step to the next pause / Continue / Stop | F10 / F5 / Shift+F5 |
 
 **Rust sample**　Copy the entire `Examples/TextMeter` folder to a writable workspace. Press Ctrl+O, open [project.three](./Examples/TextMeter/project.three) and press F5. As you type, TextMeter counts Unicode scalar values, non-whitespace characters, lines and UTF-8 bytes. It normalizes line endings to LF. A single displayed character may contain multiple scalar values. See the [event code](./Examples/TextMeter/main.rs) and [automated test steps](./Examples/TextMeter/steps.json).
+
+## Work with text across two tabs
+
+Copy the entire `Examples/ListMaker` folder to your workspace and open [project.three](./Examples/ListMaker/project.three). Click the tabs in Design to edit the input or result page. Select the tab control and set **Initial tab** in Properties. Press **F4** to test navigation and resizing, then **F5** to run the Rust handlers. Use the toolbar to number the lines, replace the input with the result, then remove the numbers from the Edit menu. The status bar reports the result.
+
+Scroll to **Containers** and **Menus & bars** in the toolbox. Drop a control into a panel, group box or tab page, or select the container before clicking a toolbox item. Children use local coordinates. Copying or deleting a container includes all its descendants. See the [layout guide](./docs/en/layout.md), [event code](./Examples/ListMaker/main.rs) and [test steps](./Examples/ListMaker/steps.json).
 
 ## Lay out a row of three buttons
 
@@ -72,7 +78,7 @@ A project contains `project.three` (UTF-8 JSON, schema 1), `main.*` and optional
 
 - The project's `name` determines the executable name. Start with an ASCII letter and use letters, digits, underscores or hyphens. Each form's `title` is the visible caption and supports Unicode. Control IDs must be unique across the project.
 - Coordinates are logical pixels at 96 DPI. Use `anchorX` and `anchorY` for horizontal and vertical resize behavior. Older projects can keep `stretchX` and `stretchY` where no anchor is set. Combo boxes and list boxes use `|` to separate items in `text`, with a zero-based index in `value`.
-- The 14 controls are labels, buttons, single-line and multiline text boxes, check boxes, radio buttons, combo boxes, list boxes, sliders, progress bars, date pickers, separators, a 2D canvas and a 3D model viewer. Interactive controls expose a default click, change or selection event.
+- The 20 controls include labels, buttons, single-line and multiline text boxes, check boxes, radio buttons, combo boxes, list boxes, sliders, progress bars, date pickers, separators, a 2D canvas, a 3D model viewer, panels, group boxes, tabs, menus, toolbars and status bars. Interactive controls expose a default click, change or selection event.
 - Use `ui_line`, `ui_rect` and `ui_clear` on a `Canvas`. Leave a `Model3D` control's `text` empty for a cube, or enter a project-relative OBJ path such as `models/chair.obj`. The app embeds a wireframe of the model. Drag horizontally to rotate it.
 - The C ABI is in `Native/ThreeUI.h` in the source tree and `sdk/ThreeUI.h` in a release. Strings use UTF-8. Call UI functions on the UI thread. Copy the pointer's contents before calling `ui_get_text` again. Each language template contains its bindings. The Rust sample uses `text("input")`, `set_text("stats", ...)` and `focus("input")`. MASM uses the Windows x64 calling convention. Its sample echoes the input to the output label.
 

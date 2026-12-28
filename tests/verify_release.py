@@ -30,10 +30,11 @@ def check_docs(archive):
         assert steps == example, locale
         guide = archive.read(f"docs/{locale}/layout.md").decode("utf-8")
         script = guide.split("```powershell", 1)[1].split("```", 1)[0].strip()
+        tabs = guide.split("```powershell", 2)[2].split("```", 1)[0].strip()
         edits = json.loads(guide.split("```json", 1)[1].split("```", 1)[0])
         if layout_example is None:
-            layout_example = script, edits
-        assert (script, edits) == layout_example, locale
+            layout_example = script, edits, tabs
+        assert (script, edits, tabs) == layout_example, locale
     assert archive.read("LICENSE") == (ROOT / "LICENSE").read_bytes()
     paths = set(archive.namelist())
     assert documents <= paths, documents - paths
@@ -92,7 +93,7 @@ def verify():
         target = Path(tmp)
         with zipfile.ZipFile(DIST / (RELEASE + ".zip")) as archive:
             assert archive.testzip() is None
-            steps, (script, edits) = check_docs(archive)
+            steps, (script, edits, tabs) = check_docs(archive)
             for item in archive.namelist():
                 assert "out" not in Path(item).parts
                 assert archive.read(item) == (DIST / item).read_bytes()
@@ -112,11 +113,13 @@ def verify():
             return json.loads(result.stdout)["result"]
 
         # Replay only the documented CLI arguments, without executing shell code.
+        def run_example(script, folder):
+            for line in script.splitlines()[1:-1]:
+                cli, command, placeholder, *args = line.split()
+                assert cli == r".\three.exe" and placeholder == "$p" and command in ("new", "add", "arrange", "anchor")
+                run_cli(command, folder, *(arg.strip('"') for arg in args))
         layout = target / "LayoutDemo"
-        for line in script.splitlines()[1:-1]:
-            cli, command, placeholder, *args = line.split()
-            assert cli == r".\three.exe" and placeholder == "$p" and command in ("new", "add", "arrange", "anchor")
-            run_cli(command, layout, *(arg.strip('"') for arg in args))
+        run_example(script, layout)
         buttons = run_cli("inspect", layout)["project"]["controls"]
         assert [(b["x"],b["y"],b["anchorY"]) for b in buttons] == [(x,316,"bottom") for x in (24,236,448)]
         request = dict(op="project.check",project=str(layout),args=dict(commands=edits))
@@ -126,6 +129,12 @@ def verify():
         assert [b.get("anchorX") for b in preview] == [None,"center","right"]
         assert run_cli("inspect", layout)["project"]["controls"] == buttons
         print("Layout tutorial CLI and JSON example OK")
+        demo = target / "TabsDemo"
+        run_example(tabs, demo)
+        items = run_cli("inspect", demo)["project"]["controls"]
+        assert len(items) == 6 and items[2]["parent"] == "tabs" and items[2]["page"] == 1
+        assert items[3]["text"] == "File>Open|File>-|File>Save"
+        print("Tab and command bar tutorial OK")
 
         hello = target / "HelloForms"
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")

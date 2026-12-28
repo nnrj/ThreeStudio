@@ -1,4 +1,4 @@
-# ThreeStudio 0.4.0
+# ThreeStudio 0.5.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -20,7 +20,7 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | --- | --- |
 | 新建 / 打开 `project.three` | Ctrl+N / Ctrl+O |
 | 添加窗体 | Ctrl+Shift+N |
-| 框选 / 增减选中控件 / 全选当前窗体 | 拖动空白处 / Ctrl 或 Shift + 单击 / Ctrl+A |
+| 框选 / 增减选中控件 / 全选同层控件 | 拖动空白处 / Ctrl 或 Shift + 单击 / Ctrl+A |
 | 复制 / 剪切 / 粘贴 / 创建副本 | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D |
 | 微调 1 或 8 像素 / 取消拖动 / 删除所选控件 | 方向键或 Shift+方向键 / Esc / Del |
 | 添加源码模块 / 切换源文件 | Ctrl+Shift+M / Ctrl+Tab |
@@ -34,6 +34,12 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
 
 **Rust 示例**　将整个 `Examples/TextMeter` 文件夹复制到自己的开发目录，用 Ctrl+O 打开其中的 [project.three](./Examples/TextMeter/project.three)，按 F5。它会在输入时实时统计 Unicode 标量值、非空白字符数、行数和 UTF-8 字节数。换行统一为 LF，组合字符可能计为多个标量。可查看[事件代码](./Examples/TextMeter/main.rs)和[自动测试步骤](./Examples/TextMeter/steps.json)。
+
+## 在选项卡之间处理文本
+
+将整个 `Examples/ListMaker` 目录复制到自己的工作区，打开其中的 [project.three](./Examples/ListMaker/project.three)。点击设计器中的“原文”和“结果”切换编辑页面。选中选项卡控件，在属性中设置**启动页**。按 **F4** 可检查页面切换和窗口缩放，按 **F5** 运行 Rust 事件代码。试着从工具栏添加编号，用结果替换原文，再从“编辑”菜单去掉编号。底部状态栏会显示处理结果。
+
+工具箱底部新增**容器**和**菜单和栏**。把控件拖进面板、分组框或选项卡，也可以先选中容器再单击工具箱。子控件相对容器定位。复制或删除容器会同时处理它包含的所有控件。查看[布局指南](./docs/zh-Hans/layout.md)、[示例代码](./Examples/ListMaker/main.rs)和[自动测试](./Examples/ListMaker/steps.json)。
 
 ## 把三个按钮排成一行
 
@@ -72,7 +78,7 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 
 - 工程的 `name` 是可执行文件名，使用英文字母开头，可包含数字、下划线和短横线。每个窗体有独立的显示标题 `title`，可以包含中文。控件 ID 在整个工程内必须唯一。
 - 坐标为 96 DPI 下的逻辑像素。`anchorX`、`anchorY` 分别控制水平和垂直锚定，未指定时兼容旧工程的 `stretchX`、`stretchY`。下拉框和列表的 text 用 `|` 分隔，value 为从 0 开始的索引。
-- 14 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布和三维模型。控件按类型触发默认的点击、改变或选择事件。
+- 20 种控件包括标签、按钮、单行和多行文本、复选框、单选按钮、下拉框、列表、滑块、进度条、日期、分隔线、二维画布、三维模型、面板、分组框、选项卡、菜单栏、工具栏和状态栏。交互控件按类型触发点击、改变或选择事件。
 - `Canvas` 可使用 `ui_line`、`ui_rect` 和 `ui_clear` 绘制线条与矩形。`Model3D` 的 text 留空显示立方体，也可填写工程内的相对 OBJ 文件路径，如 `models/chair.obj`。模型以线框嵌入程序，按住鼠标左右拖动旋转。
 - C ABI 见源码中的 `Native/ThreeUI.h` 或发行包中的 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。
 

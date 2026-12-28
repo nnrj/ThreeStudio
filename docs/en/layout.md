@@ -4,7 +4,7 @@
 
 ## Select and move controls
 
-Drag from empty space in any direction to select every control the rectangle touches. Ctrl+click or Shift+click toggles a control. Hold either key while drawing another rectangle to extend the selection. Ctrl+A selects every control on the current form. Drag any member to move the group up to the form edge. Use an arrow key for one pixel or Shift+Arrow for eight. Esc cancels a drag. Ctrl+Z undoes one edit.
+Drag from empty space in any direction to select every control the rectangle touches. Ctrl+click or Shift+click toggles a control. Hold either key while drawing another rectangle to extend the selection. Ctrl+A selects siblings in the current container on the same page. Drag any member to move the group up to the form edge. Use an arrow key for one pixel or Shift+Arrow for eight. Esc cancels a drag. Ctrl+Z undoes one edit.
 
 A purple dashed line shows a match as you drag a control or resize it by the lower-right handle. Groups snap by their outer bounds. Smart guides take precedence over the eight-pixel grid. Turn either option off below the canvas, or hold Alt to bypass both.
 
@@ -51,5 +51,27 @@ Close the preview. The buttons should be at X coordinates 24, 236 and 448, all a
 ```
 
 `layout.arrange`, `layout.move`, `layout.copy`, `layout.anchor` and `layout.remove` take an `ids` array from one form. The first ID sets the alignment and size reference. Use `move --form` to transfer controls to another existing form and keep their IDs, or `copy --form` for new copies. Supply `--x` and `--y` together for the upper-left corner of the group. Run `.\three.exe discover --json` for all actions and arguments.
+
+## Containers, tabs and bars
+
+Open [ListMaker](../../Examples/ListMaker/project.three) and select `tabs`. Click a page heading to edit that page. This leaves **Initial tab** unchanged. The project tree also reveals a control’s page when you select it. Drag a control from the toolbox into a container, or select the container first and click a toolbox item. Use **Container** in Properties to move an existing control.
+
+`Panel`, `GroupBox` and `TabControl` can contain other controls. `parent` names a container on the same form. Positions are relative to its content area. A panel reserves 2 pixels per side, a group box reserves 8 with 24 at the top, and tabs reserve 6 with 32 at the top. `page` on a direct child and `value` on the tab control start at zero. Anchors follow the parent. Copying, moving or deleting a container includes all its pages and descendants. `move --parent "@form"` returns a child to the form.
+
+Each form can have one `MenuBar`, `ToolBar` and `StatusBar`. They dock outside the design area. Enter one item per line in Properties, using `File>Open` for a menu entry, `File>-` for a menu separator and `-` for a toolbar separator. CLI and JSON use `|` between items. The menu supports one level of commands. Each menu bar or toolbar has one click handler. Read `value` for the zero-based command index, including separators, or `text` for its caption. Use the text setter for status messages. Programmatic tab changes preserve input and skip the selection handler.
+
+Try the following commands in a new directory from PowerShell beside `three.exe`. Preview shows the controls without running handlers. [ListMaker’s tests](../../Examples/ListMaker/steps.json) show how `setValue` selects a tab, `click` takes a command `index` and `expect` checks `visible`.
+
+```powershell
+$p = Join-Path $HOME "TabsDemo"
+.\three.exe new $p --name TabsDemo --lang rust
+.\three.exe add $p --kind TabControl --id tabs --text "Input|Result" --width 540 --height 340
+.\three.exe add $p --kind TextArea --id input --parent tabs --page 0 --text Hello
+.\three.exe add $p --kind Label --id output --parent tabs --page 1 --text Result
+.\three.exe add $p --kind MenuBar --id menu --text "File>Open|File>-|File>Save"
+.\three.exe add $p --kind ToolBar --id tools --text "Open|-|Save"
+.\three.exe add $p --kind StatusBar --id status --text Ready
+.\three.exe preview $p
+```
 
 [All guides](../README.md) · [Your first tool](./README.md) · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · [Multiple forms](./forms.md) · **Control layout**
