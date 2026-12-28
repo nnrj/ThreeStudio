@@ -15,8 +15,7 @@ public partial class MainWindow
     void RefreshSource()
     {
         var text = project.ReadCode(sourceFile);
-        Source.Configure(project.Language, project.Layouts().SelectMany(form =>
-            form.Controls.SelectMany(c => new[] { c.Id, c.Handler }).Append(form.Id)));
+        Source.Configure(project.Language,SourceInfo.Symbols(project));
         if (sourceFile != loadedSource)
         {
             if (loadedSource != "") filePositions[loadedSource] = (Source.CaretOffset,Source.VerticalOffset);

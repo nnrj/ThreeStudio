@@ -21,7 +21,7 @@ public partial class App : Application
 
 public static class L
 {
-    public static readonly string[] Locales = ["auto","en","zh-Hans","zh-Hant","ja","fr","ru"];
+    public static readonly string[] Locales = StudioSettings.Locales;
     public static readonly string[] Names = ["","English","简体中文","繁體中文","日本語","Français","Русский"];
     static readonly Dictionary<string,string> Values = new();
     public static string T(string key) => Values.GetValueOrDefault(key, key);

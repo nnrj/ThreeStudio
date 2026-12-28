@@ -9,6 +9,53 @@ namespace Studio;
 
 public partial class MainWindow
 {
+    readonly HashSet<string> eventBreakpoints = [];
+    Button breakpointButton = null!;
+    static bool CanBreak(Widget c) => c.Handler.Length != 0 || !string.IsNullOrEmpty(c.TargetForm);
+
+    void UpdateBreakpoints()
+    {
+        eventBreakpoints.IntersectWith(project.AllControls().Where(CanBreak).Select(c => c.Id));
+        breakpointButton.IsEnabled = project.AllControls().Any(CanBreak);
+        breakpointButton.Foreground = eventBreakpoints.Count == 0 ? ColorOf("Muted") : Brushes.Firebrick;
+        breakpointButton.ToolTip = $"{T("Breakpoints")}  ·  Ctrl+F9  ({eventBreakpoints.Count})";
+    }
+
+    internal ContextMenu BreakpointMenu()
+    {
+        var menu = new ContextMenu { PlacementTarget = breakpointButton };
+        var reset = new MenuItem { Header = T("BreakAll"), IsChecked = eventBreakpoints.Count == 0 };
+        reset.Click += (_,_) =>
+        {
+            eventBreakpoints.Clear();
+            breakNext = true;
+            UpdateBreakpoints();
+        };
+        menu.Items.Add(reset);
+        menu.Items.Add(new Separator());
+        foreach (var form in project.Layouts())
+        foreach (var c in form.Controls.Where(CanBreak))
+        {
+            var item = new MenuItem { IsCheckable = true, IsChecked = eventBreakpoints.Contains(c.Id),
+                Header = new TextBlock { Text = $"{form.Id}.{c.Id}   →   {(c.Handler == "" ? c.TargetForm : c.Handler)}" },
+                Tag = c.Id };
+            item.Click += (_,_) =>
+            {
+                if (item.IsChecked) eventBreakpoints.Add(c.Id);
+                else eventBreakpoints.Remove(c.Id);
+                breakNext = eventBreakpoints.Count == 0;
+                UpdateBreakpoints();
+            };
+            menu.Items.Add(item);
+        }
+        return menu;
+    }
+
+    void ShowBreakpoints()
+    {
+        if (breakpointButton.IsEnabled) BreakpointMenu().IsOpen = true;
+    }
+
     void ShowWatch(Project snapshot, JsonObject state, JsonObject? before, bool entering)
     {
         string owner = Operations.String(state,"form");

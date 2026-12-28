@@ -2,6 +2,8 @@
 
 [中文](../README.zh.md) | [English](../README.md) · [MIT](../LICENSE)
 
+[Local API, Python and debugging](./en/api.md) · [本地接口和调试](./zh-Hans/api.md) · [Classic VB](./en/classic-basic.md) · [经典 VB](./zh-Hans/classic-basic.md)
+
 | Language | 01 · Start | 02 · Automate | 03 · Publish | 04 · Forms and modules | 05 · Layout |
 | --- | --- | --- | --- | --- | --- |
 | English | [Your first tool](./en/README.md) | [CLI and AI automation](./en/automation.md) | [Building and publishing](./en/publishing.md) | [Multiple forms](./en/forms.md) | [Control layout](./en/layout.md) |

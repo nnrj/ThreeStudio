@@ -1,4 +1,4 @@
-# ThreeStudio 0.8.0
+# ThreeStudio 0.9.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -62,6 +62,8 @@ Both editors offer syntax highlighting, automatic indentation and bracket pairin
 When a build fails, click a location above Output or press **F8**. ThreeStudio opens the source file, expands the block and marks the line. Compiler errors without a recognized source location stay in Output. If you edit a file after the build, compile again to refresh its locations.
 
 ## Projects and toolchains
+
+Use **Ctrl+F9** to choose event breakpoints. With **F9** the debugger then waits for one of those controls. **F10** steps to the next event boundary. See the [local API and debugging guide](./docs/en/api.md) for JSON Lines, the Python client, .NET, revision checks and reviewing AI edits.
 
 The first IDE build restores AvalonEdit 6.3.1.120 from NuGet. See the [third-party notice](./THIRD-PARTY-NOTICES.txt) and [development checklist](./docs/ROADMAP.md). Generated applications do not depend on the editor.
 

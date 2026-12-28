@@ -149,6 +149,8 @@ Result|Result|结果|結果|結果|Résultat|Результат
 Back|Back|返回|返回|戻る|Retour|Назад
 Find|Find|查找|尋找|検索|Rechercher|Найти
 NoMatch|No match|未找到|找不到|該当なし|Aucun résultat|Не найдено
+Breakpoints|Event breakpoints|事件断点|事件中斷點|イベントのブレークポイント|Points d’arrêt sur événement|Точки останова на событиях
+BreakAll|Stop at the first event|在首个事件暂停|在第一個事件暫停|最初のイベントで停止|Arrêter au premier événement|Остановка на первом событии
 CompleteCode|Complete code · Ctrl+J|代码补全 · Ctrl+J|程式碼補全 · Ctrl+J|コード補完 · Ctrl+J|Compléter le code · Ctrl+J|Дополнить код · Ctrl+J
 CommentCode|Toggle line comment · Ctrl+/|切换行注释 · Ctrl+/|切換行註解 · Ctrl+/|行コメント切替 · Ctrl+/|Commenter / décommenter · Ctrl+/|Комментарий строки · Ctrl+/
 LineColumn|Ln {0}, Col {1}|第 {0} 行，第 {1} 列|第 {0} 行，第 {1} 欄|{0} 行、{1} 列|Ligne {0}, col. {1}|Стр. {0}, стлб. {1}

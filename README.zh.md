@@ -1,4 +1,4 @@
-# ThreeStudio 0.8.0
+# ThreeStudio 0.9.0
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -62,6 +62,8 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 编译失败时，点击输出面板上方的错误提示，或按 **F8** 跳到出错的源文件。编辑器会展开对应代码块并标出出错行。无法识别源码位置的错误仍会在输出面板显示。修改源码后，请重新编译以更新错误位置。
 
 ## 工程与编译环境
+
+按 **Ctrl+F9** 选择事件断点，按 **F9** 启动后会等到指定控件的事件才暂停。**F10** 前进到下一个事件边界。JSON Lines、Python 客户端、.NET 调用、版本检查和 AI 提案审阅见[本地 API 和调试指南](./docs/zh-Hans/api.md)。
 
 首次从源码编译 IDE 时，.NET SDK 会从 NuGet 还原 AvalonEdit 6.3.1.120。详见[第三方许可](./THIRD-PARTY-NOTICES.txt)和[开发验收记录](./docs/ROADMAP.md)。生成的应用无需此编辑器。
 

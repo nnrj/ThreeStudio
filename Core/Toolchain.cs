@@ -285,28 +285,41 @@ public static class Builder
             PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         using var app = Start(exe, name);
         using var running = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        using var stop = cancel.Register(() => { if (!app.HasExited) app.Kill(true); });
         var finished = app.WaitForExitAsync();
-        var connect = pipe.WaitForConnectionAsync(running.Token);
-        if (await Task.WhenAny(finished, connect) == connect)
+        try
         {
-            await connect;
-            using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-            try
+            var connect = pipe.WaitForConnectionAsync(running.Token);
+            if (await Task.WhenAny(finished,connect) == connect)
             {
-                while (await reader.ReadLineAsync(cancel) is { } info)
+                await connect;
+                using var reader = new StreamReader(pipe,Encoding.UTF8,leaveOpen:true);
+                try
                 {
-                    var step = onEvent(info).WaitAsync(cancel);
-                    if (await Task.WhenAny(step, finished) == finished) break;
-                    await step;
-                    await pipe.WriteAsync(new byte[] { 1 }, cancel);
+                    while (await reader.ReadLineAsync(cancel) is { } info)
+                    {
+                        var step = onEvent(info).WaitAsync(cancel);
+                        if (await Task.WhenAny(step,finished) == finished) break;
+                        await step;
+                        await pipe.WriteAsync(new byte[] { 1 },cancel);
+                    }
                 }
+                catch (IOException) when (app.HasExited || !pipe.IsConnected) { }
             }
-            catch (IOException) when (app.HasExited || !pipe.IsConnected) { }
+            await finished.WaitAsync(cancel);
+            return app.ExitCode;
         }
-        await running.CancelAsync();
-        await finished;
-        return app.ExitCode;
+        finally
+        {
+            // Cancelled reads can unwind before a registered process-kill callback
+            // runs. Own the lifetime here and wait until the EXE has been released.
+            await running.CancelAsync();
+            if (!app.HasExited)
+            {
+                try { app.Kill(true); }
+                catch (InvalidOperationException) when (app.HasExited) { }
+            }
+            await finished;
+        }
     }
 
     public static async Task<JsonObject> Test(Project project, string exe, JsonArray steps, CancellationToken cancel)

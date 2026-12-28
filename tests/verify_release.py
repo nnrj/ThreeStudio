@@ -7,6 +7,7 @@ import os
 import posixpath
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -20,6 +21,8 @@ RELEASE = f"ThreeStudio-{VERSION}-x64"
 def check_docs(archive):
     documents = {"README.md", "README.zh.md", "docs/README.md", "docs/ROADMAP.md"}
     documents.update(("docs/en/classic-basic.md", "docs/zh-Hans/classic-basic.md"))
+    documents.update(("docs/en/api.md","docs/zh-Hans/api.md"))
+    assert archive.read("sdk/three_client.py") == (ROOT/"Sdk"/"three_client.py").read_bytes()
     example = layout_example = None
     for locale in ("en", "zh-Hans", "zh-Hant", "ja", "fr", "ru"):
         for page in ("README.md", "automation.md", "publishing.md", "forms.md", "layout.md"):
@@ -140,6 +143,21 @@ def verify():
         print("Tab and command bar tutorial OK")
 
         hello = target / "HelloForms"
+        client = """
+from sdk.three_client import Studio
+with Studio() as api:
+    created = api.call('project.create','ApiExample',name='ApiExample',language='rust',sample=True)
+    changes = [dict(op='code.replace',args=dict(oldText='Hello, ',newText='Hi, '))]
+    assert api.call('project.check','ApiExample',commands=changes,revision=created['revision'])['valid']
+    saved = api.call('project.apply','ApiExample',commands=changes,revision=created['revision'])
+    steps = [dict(op='click',id='go'),dict(op='expect',id='output',properties=dict(text='Hi, World'))]
+    assert api.call('app.test','ApiExample',steps=steps)['passed']
+    assert api.call('package.zip','ApiExample')['zip']
+    assert api.call('project.restore','ApiExample',snapshot=created,revision=saved['revision'])['revision'] == created['revision']
+"""
+        subprocess.run([sys.executable,"-B","-c",client],cwd=target,timeout=120,check=True,
+                       env=dict(os.environ,THREESTUDIO_UI_TEST="1"))
+        print("Packaged Python client, native test, ZIP and restore OK")
         run_cli("new", hello, "--name", "HelloForms", "--lang", "rust", "--template", "forms")
         (hello / "steps.json").write_text(json.dumps(steps), encoding="utf-8")
         for folder in (project, target / "Examples" / "LineTidy", target / "Examples" / "ListMaker",

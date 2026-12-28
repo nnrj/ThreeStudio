@@ -318,9 +318,16 @@ internal static class Program
                 "debugger shows command index and hidden controls");
             Click(output[0]);
             Until(() => output[0].IsEnabled && Find<TextBlock>("WatchEvent").Text.Contains(L.T("AfterEvent")), "menu result");
-            Click(output[0]);
+            var breakpoint = window.BreakpointMenu().Items.OfType<MenuItem>().Single(i => i.Tag as string == "go");
+            breakpoint.IsChecked = true;
+            breakpoint.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Check(window.BreakpointMenu().Items.OfType<MenuItem>().Single(i => i.Tag as string == "go").IsChecked,
+                "event breakpoint marked");
+            Click(output[1]);
+            Check(PostMessage(main,0x0111,2001,0), "skip unselected event");
             Check(PostMessage(main,0x0111,104,0), "send WM_COMMAND");
             Until(() => output[0].IsEnabled, "first pause");
+            Check(Find<TextBlock>("WatchEvent").Text.Contains("MainForm.go"), "continue until control breakpoint");
             Check(Find<DockPanel>("WatchPane").IsVisible && Find<CodeEditor>("Source").SelectedText == "on_go" &&
                 Find<CodeEditor>("Source").Text.Contains("fn on_go"),
                 "watch and event source");

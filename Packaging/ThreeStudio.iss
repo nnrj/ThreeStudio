@@ -1,5 +1,5 @@
 #ifndef StudioVersion
-  #define StudioVersion "0.8.0"
+  #define StudioVersion "0.9.0"
 #endif
 [Setup]
 AppId={{1EB5429A-B8A6-492D-A550-A754BD57ABEE}

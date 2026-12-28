@@ -138,6 +138,8 @@ public partial class MainWindow : Window
         folderButton = ActionButton(OutputActions, "\uE8B7", "Folder", "", () =>
             Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { outDir! }, UseShellExecute = false }));
         ActionButton(OutputActions, "\uE894", "Clear", "", () => { Log.Clear(); ClearIssues(); });
+        breakpointButton = ActionButton(OutputActions, "\uE915", "Breakpoints", "Ctrl+F9", ShowBreakpoints);
+        UpdateBreakpoints();
         tabs.Clear();
         void AddTab(string icon, string key, int index) =>
             tabs.Add(ActionButton(Tabs, icon, key, "", () => ChangeTab(index), true));
@@ -332,6 +334,7 @@ public partial class MainWindow : Window
         sourceFile = value.SourceFile;
         loadedSource = "";
         filePositions.Clear();
+        eventBreakpoints.Clear();
         ClearIssues();
         diskRevision = Wire.Revision(value);
         directory = path;
@@ -440,7 +443,7 @@ public partial class MainWindow : Window
         using var cts = new CancellationTokenSource();
         running = cts;
         debugging = task == "debug";
-        breakNext = true;
+        breakNext = eventBreakpoints.Count == 0;
         string dir = directory ?? Environment.CurrentDirectory;
         var snapshot = project.Copy();
         if (task == "preview")
@@ -508,9 +511,10 @@ public partial class MainWindow : Window
         var state = Operations.Obj(JsonNode.Parse(json));
         bool entering = Operations.String(state,"phase") == "before";
         JsonObject? previous = null;
-        if (entering) before.Push(breakNext ? state : null);
+        bool shouldBreak = breakNext || entering && eventBreakpoints.Contains(Operations.String(state,"id"));
+        if (entering) before.Push(shouldBreak ? state : null);
         else before.TryPop(out previous);
-        if (!breakNext) return Task.CompletedTask;
+        if (!shouldBreak) return Task.CompletedTask;
         ShowWatch(snapshot,state,previous,entering);
         paused = new(TaskCreationOptions.RunContinuationsAsynchronously);
         UpdateStatus("Paused");
@@ -579,7 +583,8 @@ public partial class MainWindow : Window
             Key.Z when ctrl && !editing => () => History(false), Key.Y when ctrl && !editing => () => History(true),
             Key.F4 => () => Start("preview"),
             Key.F5 when shift => Stop, Key.F5 => () => Start("run"), Key.F6 => () => Start("build"),
-            Key.F7 => () => Start("package"), Key.F9 => () => Start("debug"), Key.F10 when paused != null => () => Step(true),
+            Key.F7 => () => Start("package"), Key.F9 when ctrl => ShowBreakpoints,
+            Key.F9 => () => Start("debug"), Key.F10 when paused != null => () => Step(true),
             Key.Delete when designer => DeleteSelected,
             Key.Escape when designer => () => Select(null),
             Key.Left or Key.Right or Key.Up or Key.Down when tab == 0 && Artboard.IsKeyboardFocused => () => Nudge(e.Key, shift),

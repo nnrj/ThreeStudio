@@ -135,9 +135,6 @@ internal sealed class Dialogs
         {
             var next = new StudioSettings { Locale = Locales[locale.SelectedIndex], Inno = file.Text.Trim(),
                 Endpoint = endpoint.Text.Trim(), Model = model.Text.Trim(), KeyVariable = key.Text.Trim() };
-            if (next.Inno.Length > 0 && Tools.Inno(next.Inno) == null) throw new FileNotFoundException("ISCC.exe");
-            if (next.KeyVariable.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(next.KeyVariable, "^[a-zA-Z_][a-zA-Z0-9_]*$"))
-                throw new InvalidDataException(T("Key"));
             next.Save();
             value.Locale = next.Locale;
             value.Inno = next.Inno;

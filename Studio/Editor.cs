@@ -28,6 +28,7 @@ public partial class MainWindow
 
     void SetUpEditor()
     {
+        UpdateBreakpoints();
         RefreshSource();
         if (tab != 1) return;
         EventList.Items.Clear();

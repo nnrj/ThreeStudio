@@ -9,12 +9,15 @@ public static class Operations
     public static object Discover() => new
     {
         schema = 1, languages = Languages.All.Select(l => new { l.Id, l.Name, l.Extension }),
+        locales = StudioSettings.Locales,
+        transport = "three json accepts a single request. three serve accepts UTF-8 JSON Lines over stdin/stdout, optional string or integer id. Stateful debugging requires serve or StudioApi.",
         components = Project.Kinds,
         operations = new Dictionary<string,string>
         {
             ["project.create"] = "name, language, sample?, template? (empty, sample or forms)",
             ["project.get"] = "returns project, code and revision",
             ["project.copy"] = "destination (new project folder, includes model assets)",
+            ["project.restore"] = "snapshot (previous project.get result, same language), requires current baseRevision. Restores declared layout and source files, preserves excluded files.",
             ["model.import"] = "id (Model3D), path (local OBJ, glTF 2.0 or GLB). Imports an asset and saves the project. Modes 0 wireframe, 1 solid, 2 solid with edges.",
             ["form.add"] = "id, title?, width?, height? (secondary window, default size 420x280)",
             ["form.set"] = "form? (default MainForm), title?, width?, height?, id? (rename secondary), name?, version? (main only)",
@@ -31,6 +34,18 @@ public static class Operations
             ["module.add"] = "file, form?, code? (additional source file, optional default for new handlers on a form)",
             ["module.remove"] = "file (exclude a module from the build, leave saved source on disk)",
             ["code.set"] = "code, file? (replace a source file, default main)",
+            ["code.replace"] = "oldText, newText, file?, all? (exact text, unique unless all=true)",
+            ["code.analyze"] = "file?, prefix? (event locations, completions, folds and matching brackets, zero-based UTF-16 offsets)",
+            ["settings.get"] = "local settings, no token values",
+            ["settings.set"] = "locale?, inno?, endpoint?, model?, keyVariable? (local user profile)",
+            ["assistant.propose"] = "prompt (send current project to the configured provider, return reviewable project.apply request, no writes)",
+            ["debug.start"] = "ids? (start an interactive event debug session, optionally stop only at specified controls)",
+            ["debug.status"] = "waitMs? (0..30000) returns current phase, controls, forms and source location at a pause",
+            ["debug.step"] = "advance to next event boundary",
+            ["debug.continue"] = "continue to next breakpoint",
+            ["debug.pause"] = "pause at the next event boundary",
+            ["debug.breakpoints"] = "ids (replace event breakpoints for this session)",
+            ["debug.stop"] = "end the debug session",
             ["project.apply"] = "commands [{op,args},...] (atomic edit batch)",
             ["project.check"] = "validate a project or preflight args.commands",
             ["preview.run"] = "form? (default MainForm), native preview with button links but no user code",
@@ -162,6 +177,16 @@ public static class Operations
                 case "code.set":
                     p.SetCode(args["file"]?.GetValue<string>() ?? p.SourceFile,String(args, "code"));
                     break;
+                case "code.replace":
+                    string file = args["file"]?.GetValue<string>() ?? p.SourceFile;
+                    string text = p.ReadCode(file), oldText = String(args,"oldText");
+                    if (oldText.Length == 0) throw new InvalidDataException("oldText cannot be empty.");
+                    int start = text.IndexOf(oldText,StringComparison.Ordinal);
+                    if (start < 0) throw new InvalidDataException("Source text not found.");
+                    if (args["all"]?.GetValue<bool>() != true && text.LastIndexOf(oldText,StringComparison.Ordinal) != start)
+                        throw new InvalidDataException("Ambiguous source match. Include surrounding text or set all=true.");
+                    p.SetCode(file,text.Replace(oldText,String(args,"newText"),StringComparison.Ordinal));
+                    break;
                 default:
                     throw new InvalidDataException("Unknown edit: " + op);
             }
@@ -277,6 +302,12 @@ public static class Operations
         var args = request["args"] == null ? new JsonObject() : Obj(request["args"]);
         string? inno = args["iscc"]?.GetValue<string>() ?? StudioSettings.Load().Inno;
         if (op == "discover") return Discover();
+        if (op is "settings.get" or "settings.set")
+        {
+            var settings = StudioSettings.Load();
+            if (op == "settings.set") settings.Update(args);
+            return settings;
+        }
         if (op == "tools.list") return await Tools.Discover(inno, cancel);
         string directory = ProjectStore.DirectoryFor(String(request, "project"));
         Project p;
@@ -297,6 +328,23 @@ public static class Operations
             switch (op)
             {
                 case "project.get": break;
+                case "project.restore":
+                    if (request["baseRevision"] == null) throw new InvalidDataException("Supply baseRevision for restore.");
+                    var snapshot = Obj(args["snapshot"]);
+                    var restored = Wire.Parse(Obj(snapshot["project"]).ToJsonString());
+                    restored.Validate();
+                    if (restored.Language != p.Language) throw new InvalidDataException("Cannot change the language of an existing project.");
+                    restored.Code = String(snapshot,"code");
+                    foreach (var module in restored.Modules ?? [])
+                        module.Code = String(Obj(snapshot["moduleCode"]),module.File);
+                    ProjectStore.Save(directory,restored,revision);
+                    p = restored;
+                    break;
+                case "assistant.propose":
+                    var commands = await Assistant.Propose(StudioSettings.Load(),p,String(args,"prompt"),cancel);
+                    return new { op = "project.apply", project = directory, baseRevision = revision, args = new { commands } };
+                case "code.analyze":
+                    return SourceInfo.Analyze(p,args["file"]?.GetValue<string>() ?? p.SourceFile,args["prefix"]?.GetValue<string>() ?? "");
                 case "project.copy":
                     string destination = ProjectStore.DirectoryFor(String(args,"destination"));
                     p = ProjectStore.SaveCopy(directory,destination,p);
@@ -355,8 +403,27 @@ public sealed class StudioSettings
     public string Endpoint { get; set; } = "";
     public string Model { get; set; } = "";
     public string KeyVariable { get; set; } = "";
-    static string Location => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ThreeStudio", "settings.json");
+    public static readonly string[] Locales = ["auto","en","zh-Hans","zh-Hant","ja","fr","ru"];
+    static string Location => Path.Combine(Environment.GetEnvironmentVariable("THREESTUDIO_PROFILE") ??
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ThreeStudio"),"settings.json");
+
+    public void Update(JsonObject changes)
+    {
+        foreach (var (key,node) in changes)
+        {
+            string text = node?.GetValue<string>().Trim() ?? throw new InvalidDataException(key);
+            switch (key)
+            {
+                case "locale": Locale = text; break;
+                case "inno": Inno = text; break;
+                case "endpoint": Endpoint = text; break;
+                case "model": Model = text; break;
+                case "keyVariable": KeyVariable = text; break;
+                default: throw new InvalidDataException("Unknown setting: " + key);
+            }
+        }
+        Save();
+    }
 
     public static StudioSettings Load()
     {
@@ -365,6 +432,11 @@ public sealed class StudioSettings
     }
     public void Save()
     {
+        if (!Locales.Contains(Locale)) throw new InvalidDataException("Unsupported locale.");
+        if (Inno.Length > 0 && Tools.Inno(Inno) == null) throw new FileNotFoundException("ISCC.exe");
+        if (KeyVariable.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(KeyVariable, @"\A[a-zA-Z_][a-zA-Z0-9_]*\z"))
+            throw new InvalidDataException("Use the environment variable name for the API key.");
+        if (Endpoint.Length > 0) Assistant.ValidateEndpoint(Endpoint);
         Directory.CreateDirectory(Path.GetDirectoryName(Location)!);
         string temp = Location + "." + Guid.NewGuid().ToString("N");
         File.WriteAllText(temp, JsonSerializer.Serialize(this, Wire.Json));

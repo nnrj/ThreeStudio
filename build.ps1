@@ -20,6 +20,7 @@ foreach ($file in 'ThreeUI.h','ThreeUI.lib','start.obj','ThreeUI.dll','PythonHos
     Copy-Item -LiteralPath "$build\sdk\$file" -Destination "$dest\sdk" -Force
 }
 Copy-Item -Path "$root\Sdk\*.in" -Destination "$dest\sdk" -Force
+Copy-Item -LiteralPath "$root\Sdk\three_client.py" -Destination "$dest\sdk" -Force
 $samples = foreach ($name in 'TextMeter','LineTidy','ListMaker','ShapeLab') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
@@ -52,6 +53,8 @@ if ($Test) {
     if ($LASTEXITCODE) { throw 'Container tests failed.' }
     & python "$root\tests\verify_graphics.py"
     if ($LASTEXITCODE) { throw 'Graphics tests failed.' }
+    & python "$root\tests\verify_api.py"
+    if ($LASTEXITCODE) { throw 'Automation API tests failed.' }
 }
 if (!$NoInstaller) {
     if (!$Inno) {
