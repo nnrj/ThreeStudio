@@ -12,6 +12,7 @@ L’IDE nécessite .NET 10 Desktop Runtime x64. Les prérequis de votre applicat
 | Rust `rust` | `rustc` ciblant `x86_64-pc-windows-msvc`, éditeur de liens MSVC et SDK Windows | EXE natif |
 | MASM x64 `asm` | `ml64.exe`, `link.exe` et SDK Windows | EXE natif |
 | C# `csharp`, VB.NET `vbnet` | `csc` ou `vbc` 64 bits de .NET Framework 4.x | .NET Framework 4.x et `ThreeUI.dll` fourni |
+| Sous-ensemble de VB6 `vb6` | .NET Framework 4.x · `vbc` x64 | .NET Framework 4.x · `ThreeUI.dll` |
 | Python `python` | Python 3 64 bits avec `python.exe` et `pythonw.exe` dans le PATH | Python 3 64 bits avec `pythonw.exe` dans le PATH et le paquet complet |
 | Java `java` | JDK 22 ou ultérieur, 64 bits, avec `javac.exe` dans le PATH | Java 22 ou ultérieur, 64 bits, avec `javaw.exe` dans le PATH et le paquet complet |
 

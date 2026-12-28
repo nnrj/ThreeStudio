@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     {
         settings = preferences;
         InitializeComponent();
+        BuildLabel.Text = StudioVersion.Current + "  ·  Windows x64";
         if (Environment.GetEnvironmentVariable("THREESTUDIO_UI_TEST") == "1")
         {
             ShowActivated = ShowInTaskbar = false;
@@ -130,6 +131,8 @@ public partial class MainWindow : Window
         var publish = ActionButton(Toolbar, "\uE7B8", "Publish", "F7", ShowPublishMenu, true);
         publish.Name = "PublishAction";
         stopButton = ActionButton(Toolbar, "\uE71A", "Stop", "Shift+F5", Stop);
+        examplesButton = ActionButton(EndTools, "\uE736", "Examples", "", Examples, true);
+        examplesButton.Foreground = ColorOf("Accent");
         ActionButton(EndTools, "\uE9D9", "Toolchains", "", DiscoverTools);
         ActionButton(EndTools, "\uE713", "Settings", "", Preferences);
         nextButton = ActionButton(OutputActions, "\uE893", "Next", "F10", () => Step(true));
@@ -139,6 +142,7 @@ public partial class MainWindow : Window
             Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { outDir! }, UseShellExecute = false }));
         ActionButton(OutputActions, "\uE894", "Clear", "", () => { Log.Clear(); ClearIssues(); });
         breakpointButton = ActionButton(OutputActions, "\uE915", "Breakpoints", "Ctrl+F9", ShowBreakpoints);
+        ActionButton(OutputActions, "\uE9D5", "RunTests", "Ctrl+F6", () => Start("test"));
         UpdateBreakpoints();
         tabs.Clear();
         void AddTab(string icon, string key, int index) =>
@@ -155,6 +159,46 @@ public partial class MainWindow : Window
         SetUpLayoutTools();
         MakeToolbox();
         StyleTabs();
+        SizeToolbar(Toolbar,null);
+    }
+
+    void SizeToolbar(object sender,SizeChangedEventArgs? e)
+    {
+        // Keep the Run label. The other actions retain localized tooltips and
+        // automation names when the horizontal space only fits icons.
+        if (Toolbar.ActualWidth <= 0) return;
+        foreach (var button in Toolbar.Children.OfType<Button>())
+        {
+            if (button.Content is not StackPanel panel || panel.Children.Count < 2) continue;
+            if (panel.Children[1] is TextBlock label && label.Text != T("Run"))
+                label.Visibility = Toolbar.ActualWidth < 715 ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
+    Button examplesButton = null!;
+    void Examples()
+    {
+        var menu = new ContextMenu { PlacementTarget = examplesButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (string name in ProjectStore.Samples)
+        {
+            var item = new MenuItem { Header = $"{name}   ·   {T("Example" + name)}",
+                Padding = new Thickness(8,6,20,6), ToolTip = T("ExampleFolder") };
+            item.Click += (_,_) => Guard(() =>
+            {
+                if (!Confirm()) return;
+                var picker = new OpenFolderDialog { Title = T("ExampleFolder") };
+                if (picker.ShowDialog(this) == true) OpenSample(name,picker.FolderName);
+            });
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    internal void OpenSample(string name,string folder)
+    {
+        var example = ProjectStore.CreateSample(name,folder);
+        Reset(example,folder);
+        Write(T("RunTests") + "  ·  Ctrl+F6  ·  " + Path.Combine(folder,"steps.json"));
     }
 
     void ShowPublishMenu()
@@ -193,7 +237,11 @@ public partial class MainWindow : Window
         bool unsaved = Dirty;
         Title = $"{project.Name}{(unsaved ? " *" : "")}   ·   ThreeStudio";
         Status.Text = T(statusKey) + "      " + (directory ?? T("Unsaved")) + (unsaved ? "  ●" : "");
-        LanguageBadge.Text = Languages.ById(project.Language).Name;
+        LanguageBadge.ToolTip = Languages.ById(project.Language).Name;
+        LanguageBadge.Text = project.Language switch
+        {
+            "vb6" => "VB6 · BAS", "asm" => "MASM x64", _ => Languages.ById(project.Language).Name
+        };
         undoButton.IsEnabled = undo.Count != 0 || codeDirty;
         redoButton.IsEnabled = redo.Count != 0;
         folderButton.IsEnabled = outDir != null;
@@ -436,9 +484,22 @@ public partial class MainWindow : Window
         if (running != null) return;
         if (task == "preview") Flush();
         else if (!Save(false)) return;
-        Execute(task);
+        JsonArray? steps = null;
+        if (task == "test")
+        {
+            var path = Path.Combine(directory!,"steps.json");
+            if (!File.Exists(path))
+            {
+                var dialog = new OpenFileDialog { Filter = "ThreeStudio |*.json", InitialDirectory = directory };
+                if (dialog.ShowDialog(this) != true) return;
+                path = dialog.FileName;
+            }
+            steps = JsonNode.Parse(File.ReadAllText(path)) as JsonArray;
+            if (steps == null || steps.Count == 0) throw new InvalidDataException(T("InvalidTests"));
+        }
+        Execute(task,steps);
     }
-    async void Execute(string task)
+    async void Execute(string task,JsonArray? steps)
     {
         using var cts = new CancellationTokenSource();
         running = cts;
@@ -471,7 +532,13 @@ public partial class MainWindow : Window
             Write(result.Exe);
             if (result.Zip != null) Write(result.Zip);
             if (result.Installer != null) Write(result.Installer);
-            if (task == "debug")
+            if (task == "test")
+            {
+                UpdateStatus("RunTests");
+                await Builder.Test(snapshot,result.Exe,steps!,cts.Token);
+                Write($"{T("TestsPassed")}  ·  {steps!.Count}");
+            }
+            else if (task == "debug")
             {
                 Write(T("Debug") + " · F10 / F5");
                 UpdateStatus("Debug");
@@ -582,7 +649,7 @@ public partial class MainWindow : Window
             Key.N when ctrl => NewProject, Key.O when ctrl => ChooseProject, Key.S when ctrl => () => Save(shift),
             Key.Z when ctrl && !editing => () => History(false), Key.Y when ctrl && !editing => () => History(true),
             Key.F4 => () => Start("preview"),
-            Key.F5 when shift => Stop, Key.F5 => () => Start("run"), Key.F6 => () => Start("build"),
+            Key.F5 when shift => Stop, Key.F5 => () => Start("run"), Key.F6 when ctrl => () => Start("test"), Key.F6 => () => Start("build"),
             Key.F7 => () => Start("package"), Key.F9 when ctrl => ShowBreakpoints,
             Key.F9 => () => Start("debug"), Key.F10 when paused != null => () => Step(true),
             Key.Delete when designer => DeleteSelected,

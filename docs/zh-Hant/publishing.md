@@ -12,6 +12,7 @@ IDE 需要 .NET 10 Desktop Runtime x64。產生的應用程式各有不同的執
 | Rust `rust` | 以 `x86_64-pc-windows-msvc` 為目標的 `rustc`、MSVC 連結器和 Windows SDK | 原生 EXE |
 | MASM x64 `asm` | `ml64.exe`、`link.exe` 和 Windows SDK | 原生 EXE |
 | C# `csharp`、VB.NET `vbnet` | .NET Framework 4.x 提供的 64 位元 `csc` 或 `vbc` | .NET Framework 4.x 和隨附的 `ThreeUI.dll` |
+| VB6 常用語法子集 `vb6` | .NET Framework 4.x · `vbc` x64 | .NET Framework 4.x · `ThreeUI.dll` |
 | Python `python` | 64 位元 Python 3，PATH 中有 `python.exe` 和 `pythonw.exe` | 64 位元 Python 3，PATH 中有 `pythonw.exe`，保留完整發佈檔案 |
 | Java `java` | 64 位元 JDK 22+，PATH 中有 `javac.exe` | 64 位元 Java 22+，PATH 中有 `javaw.exe`，保留完整發佈檔案 |
 

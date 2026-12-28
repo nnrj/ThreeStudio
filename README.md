@@ -1,4 +1,4 @@
-# ThreeStudio 0.9.0
+# ThreeStudio 1.0 Beta 1
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -9,6 +9,8 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 [Build your first tool](./docs/en/README.md) · [Control layout](./docs/en/layout.md) · [Multiple forms](./docs/en/forms.md) · [CLI and AI automation](./docs/en/automation.md) · [Building and publishing](./docs/en/publishing.md) · [MIT license](./LICENSE)
 
 ## Quick start
+
+To try a working tool first, open **Examples** in the upper right. Choose **CaseTools** or **ShapeLab** and pick an empty folder for your own copy. Press **Ctrl+F6** to build and run the bundled `steps.json`, or **F5** to interact with the app. CaseTools uses the .NET Framework 4.x VB compiler. The other four examples use Rust.
 
 1. Install the x64 .NET 10 Desktop Runtime on Windows 10 or 11 x64. Extract the entire portable ZIP or run the installer and choose an installation directory. Open `ThreeStudio.exe`.
 2. The IDE starts with an unsaved C++ sample. Press **F4** to preview a real Win32 window. Preview works without a C++ compiler and skips event code. Close the preview to return to the designer.
@@ -29,6 +31,7 @@ ThreeStudio is a visual development environment for small Windows x64 applicatio
 | Find in Code or JSON / Next / Previous | Ctrl+F / F3 / Shift+F3 |
 | Save / Save a copy | Ctrl+S / Ctrl+Shift+S |
 | Native preview / Build and run / Build | F4 / F5 / F6 |
+| Build and test / Select event breakpoints | Ctrl+F6 / Ctrl+F9 |
 | Publish a ZIP and installer | F7. For a ZIP alone, use the Publish menu. |
 | Start event debugging | F9. Interact with the app to pause before and after a handler and inspect control state. |
 | Step to the next pause / Continue / Stop | F10 / F5 / Shift+F5 |
@@ -92,6 +95,8 @@ A project contains `project.three` (UTF-8 JSON, schema 1), `main.*` and optional
 - The C ABI is in `Native/ThreeUI.h` in the source tree and `sdk/ThreeUI.h` in a release. Strings use UTF-8. Call UI functions on the UI thread. Copy the pointer's contents before calling `ui_get_text` again. Each language template contains its bindings. The Rust sample uses `text("input")`, `set_text("stats", ...)` and `focus("input")`. MASM uses the Windows x64 calling convention. Its sample echoes the input to the output label.
 
 ## CLI and AI automation
+
+Run `three example MyCaseTools --name CaseTools` and then `three test MyCaseTools --steps MyCaseTools/steps.json`. Use `three discover --json` to list the version, examples and supported commands. For repeated requests, `three serve` keeps a JSON Lines session open.
 
 Run these PowerShell examples in the folder containing `three.exe`. After building from source, that folder is `dist`. Keep projects in separate writable directories.
 
@@ -162,6 +167,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 - `dist` contains the IDE, CLI, SDK, sample, documentation and license. A full build also produces the portable ZIP and installer. You can regenerate `build`, `dist`, `bin`, `obj` and each project's `out` directory.
 
 ## Current scope
+
+Version `1.0.0-beta.1` builds a Windows x64 portable ZIP and Inno Setup installer from one file list, plus a SHA-256 checksum file. Use PowerShell `Get-FileHash` to check local copies. See the [test checklist](./docs/ROADMAP.md) for coverage and compatibility limits.
 
 Each project supports up to 32 modeless windows and 1,024 controls. Existing single-file projects open directly. Debugging pauses at event boundaries. Source-line breakpoints, dependency management, VB6 project import, HTML/CSS layout and 3D animation are not yet available. Release binaries are unsigned.
 

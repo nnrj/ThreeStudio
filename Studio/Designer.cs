@@ -344,7 +344,7 @@ public partial class MainWindow
             frame.MouseLeftButtonDown += (_,e) =>
             {
                 e.Handled = true;
-                Guard(() => StartWidget(w.Id,e.GetPosition(Artboard),ExtendSelection,e.ClickCount > 1));
+                Guard(() => StartWidget(w.Id,e.GetPosition(Artboard),ExtendSelection,e.ClickCount > 1,capture:true));
             };
             frame.MouseRightButtonDown += (_,e) =>
             {

@@ -12,6 +12,7 @@
 | Rust `rust` | `rustc` с целевой платформой `x86_64-pc-windows-msvc`, компоновщик MSVC и Windows SDK | Нативный EXE |
 | MASM x64 `asm` | `ml64.exe`, `link.exe` и Windows SDK | Нативный EXE |
 | C# `csharp`, VB.NET `vbnet` | 64-разрядный `csc` или `vbc` из .NET Framework 4.x | .NET Framework 4.x и прилагаемая `ThreeUI.dll` |
+| Подмножество синтаксиса VB6 `vb6` | .NET Framework 4.x · `vbc` x64 | .NET Framework 4.x · `ThreeUI.dll` |
 | Python `python` | 64-разрядный Python 3 с `python.exe` и `pythonw.exe` в PATH | 64-разрядный Python 3 с `pythonw.exe` в PATH и все файлы пакета |
 | Java `java` | 64-разрядный JDK 22 или новее с `javac.exe` в PATH | 64-разрядная Java 22 или новее с `javaw.exe` в PATH и все файлы пакета |
 

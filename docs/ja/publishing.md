@@ -12,6 +12,7 @@ IDE には .NET 10 Desktop Runtime x64 が必要です。作成したアプリ�
 | Rust `rust` | `x86_64-pc-windows-msvc` 向けの `rustc`、MSVC リンカー、Windows SDK | ネイティブ EXE |
 | MASM x64 `asm` | `ml64.exe`、`link.exe`、Windows SDK | ネイティブ EXE |
 | C# `csharp`、VB.NET `vbnet` | .NET Framework 4.x の 64 ビット版 `csc` または `vbc` | .NET Framework 4.x と同梱の `ThreeUI.dll` |
+| VB6 構文の一部 `vb6` | .NET Framework 4.x · `vbc` x64 | .NET Framework 4.x · `ThreeUI.dll` |
 | Python `python` | 64 ビット版 Python 3。`python.exe` と `pythonw.exe` に PATH を通す | 64 ビット版 Python 3、PATH 上の `pythonw.exe`、配布ファイル一式 |
 | Java `java` | 64 ビット版 JDK 22 以降。`javac.exe` に PATH を通す | 64 ビット版 Java 22 以降、PATH 上の `javaw.exe`、配布ファイル一式 |
 

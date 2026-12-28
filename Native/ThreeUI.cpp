@@ -325,7 +325,7 @@ void testForm() {
         } else if (action == 3) {
             if (enabled(c)) {
                 ui_set_value(c.id.c_str(),arg);
-                fire(index);
+                if (c.kind != "Model3D") fire(index);
             }
         } else if (action == 5 && (c.kind == "MenuBar" || c.kind == "ToolBar")) {
             if (arg < 0 || arg >= (int)c.entries.size()) break;

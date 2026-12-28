@@ -16,11 +16,14 @@ foreach ($project in 'Cli\three.csproj','Studio\ThreeStudio.csproj') {
     & dotnet publish "$root\$project" -c Release -o $dest --no-self-contained -p:DebugType=None -v minimal
     if ($LASTEXITCODE) { throw "Publish failed: $project" }
 }
-foreach ($file in 'ThreeUI.h','ThreeUI.lib','start.obj','ThreeUI.dll','PythonHost.exe','JavaHost.exe','PreviewHost.exe') {
+$nativeFiles = @('ThreeUI.h','ThreeUI.lib','start.obj','ThreeUI.dll','PythonHost.exe','JavaHost.exe','PreviewHost.exe')
+foreach ($file in $nativeFiles) {
     Copy-Item -LiteralPath "$build\sdk\$file" -Destination "$dest\sdk" -Force
 }
-Copy-Item -Path "$root\Sdk\*.in" -Destination "$dest\sdk" -Force
-Copy-Item -LiteralPath "$root\Sdk\three_client.py" -Destination "$dest\sdk" -Force
+$bindings = @('asm.in','c.in','cpp.in','csharp.in','java.in','python.in','rust.in','vb6.in','vbnet.in','three_client.py')
+foreach ($file in $bindings) {
+    Copy-Item -LiteralPath "$root\Sdk\$file" -Destination "$dest\sdk" -Force
+}
 $samples = foreach ($name in 'TextMeter','LineTidy','ListMaker','ShapeLab') {
     foreach ($file in 'project.three','main.rs','steps.json') { "Examples/$name/$file" }
 }
@@ -61,8 +64,6 @@ if (!$NoInstaller) {
         $Inno = (& "$dest\three.exe" tools --json | ConvertFrom-Json).result.iscc
     }
     if (!$Inno) { throw 'Inno Setup 7 required. Set -Inno or use -NoInstaller.' }
-    & $Inno /Q "/DStudioVersion=$version" "$root\Packaging\ThreeStudio.iss"
-    if ($LASTEXITCODE) { throw 'Inno Setup failed.' }
     # Only package published application files. Keep local builds in Examples\*\out private.
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -70,7 +71,19 @@ if (!$NoInstaller) {
                'ThreeStudio.runtimeconfig.json','ThreeStudio.deps.json','three.runtimeconfig.json','three.deps.json')
     $files += $samples
     $files += $documents
-    $files += Get-ChildItem -LiteralPath "$dest\sdk" -File | ForEach-Object { 'sdk/' + $_.Name }
+    $files += foreach ($file in ($nativeFiles + $bindings)) { 'sdk/' + $file }
+    # Use the exact same allowlist in both distributions. Never include other
+    # contents of dist, e.g. older releases, local settings or personal projects.
+    $entries = foreach ($relative in $files) {
+        $file = $relative.Replace('/','\')
+        $folder = [IO.Path]::GetDirectoryName($file)
+        $target = if ($folder) { '{app}\' + $folder } else { '{app}' }
+        $flags = if ($relative.StartsWith('Examples/')) { 'onlyifdoesntexist' } else { 'ignoreversion' }
+        'Source: "..\dist\{0}"; DestDir: "{1}"; Flags: {2}' -f $file,$target,$flags
+    }
+    Set-Content -LiteralPath "$build\ThreeStudio.files.iss" -Value $entries -Encoding UTF8
+    & $Inno /Q "/DStudioVersion=$version" "$root\Packaging\ThreeStudio.iss"
+    if ($LASTEXITCODE) { throw 'Inno Setup failed.' }
     $stream = [IO.File]::Create("$dest\ThreeStudio-$version-x64.zip")
     try {
         $zip = [IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)
@@ -80,6 +93,11 @@ if (!$NoInstaller) {
             }
         } finally { $zip.Dispose() }
     } finally { $stream.Dispose() }
+    $checksums = foreach ($leaf in "ThreeStudio-$version-x64.zip","ThreeStudio-$version-x64-Setup.exe") {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $dest $leaf) -Algorithm SHA256).Hash
+        $hash.ToLowerInvariant() + '  ' + $leaf
+    }
+    Set-Content -LiteralPath "$dest\ThreeStudio-$version-x64-SHA256.txt" -Value $checksums -Encoding ASCII
     if ($Test) {
         & python "$root\tests\verify_release.py"
         if ($LASTEXITCODE) { throw 'Portable release verification failed.' }

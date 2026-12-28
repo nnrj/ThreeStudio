@@ -1,5 +1,6 @@
 """Unpack our distribution and exercise its IDE, CLI and native SDK as a new user."""
 import ctypes as ct
+import hashlib
 from ctypes import wintypes as win
 from pathlib import Path
 import json
@@ -12,6 +13,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 import zipfile
+from verify_setup import check_destination
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -93,12 +95,21 @@ def check_studio(app):
 
 def verify():
     setup = DIST / (RELEASE + "-Setup.exe")
+    checksums = (DIST / (RELEASE+"-SHA256.txt")).read_text(encoding="ascii").splitlines()
+    assert checksums == [hashlib.sha256(path.read_bytes()).hexdigest()+"  "+path.name
+                         for path in (DIST / (RELEASE+".zip"),setup)]
+    print("Portable ZIP and setup file checksums OK")
     with setup.open("rb") as f:
         assert f.read(2) == b"MZ"
+    check_destination(setup,ROOT/"build")
     with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="便携测试 ") as tmp:
         target = Path(tmp)
         with zipfile.ZipFile(DIST / (RELEASE + ".zip")) as archive:
             assert archive.testzip() is None
+            manifest = (ROOT/"build"/"ThreeStudio.files.iss").read_text(encoding="utf-8-sig")
+            files = [s.split('"')[1].replace("\\","/").removeprefix("../dist/") for s in manifest.splitlines()]
+            assert files == archive.namelist() and len(files) == len(set(files))
+            print("Installer and archive use the same",len(files),"files")
             steps, (script, edits, tabs) = check_docs(archive)
             for item in archive.namelist():
                 assert "out" not in Path(item).parts
@@ -118,6 +129,13 @@ def verify():
             assert result.returncode == 0, result
             return json.loads(result.stdout)["result"]
 
+        registry = run_cli("discover")
+        assert registry["version"] == VERSION
+        assert len(registry["languages"]) == 9 and len(registry["examples"]) == 5
+        sample = target / "Working copy"
+        run_cli("example",sample,"--name","ShapeLab")
+        assert (sample/"crystal.obj").is_file() and (sample/"steps.json").is_file()
+        assert run_cli("test",sample,"--steps",sample/"steps.json")["passed"]
         # Replay only the documented CLI arguments, without executing shell code.
         def run_example(script, folder):
             for line in script.splitlines()[1:-1]:
@@ -168,7 +186,8 @@ with Studio() as api:
         inspected = run_cli("inspect", hello)
         assert "fn on_back" in inspected["moduleCode"]["ResultForm.rs"]
         assert "fn on_back" not in inspected["code"]
-        artifact = run_cli("zip", hello)
+        artifact = run_cli("package", hello)
+        check_destination(Path(artifact["installer"]),ROOT/"build")
         with zipfile.ZipFile(artifact["zip"]) as package:
             assert set(package.namelist()) == {"HelloForms.exe", "ThreeUI-LICENSE.txt"}
             assert package.read("HelloForms.exe") == Path(artifact["exe"]).read_bytes()

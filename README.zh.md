@@ -1,4 +1,4 @@
-# ThreeStudio 0.9.0
+# ThreeStudio 1.0 Beta 1
 
 [中文](./README.zh.md) | [English](./README.md)
 
@@ -9,6 +9,8 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 [动手制作第一个工具](./docs/zh-Hans/README.md) · [控件布局](./docs/zh-Hans/layout.md) · [多窗体指南](./docs/zh-Hans/forms.md) · [命令行与 AI](./docs/zh-Hans/automation.md) · [编译与发布](./docs/zh-Hans/publishing.md) · [MIT 许可证](./LICENSE)
 
 ## 立即体验
+
+首次试用可以从右上角的**示例**开始。选择 **CaseTools** 或 **ShapeLab**，指定一个空目录创建工作副本。按 **Ctrl+F6** 编译并执行随附的 `steps.json`，按 **F5** 自己操作。CaseTools 依赖 .NET Framework 4.x 的 VB 编译器。其他四个示例使用 Rust。
 
 1. 在 Windows 10 / 11 x64 上安装 .NET 10 Desktop Runtime x64。解压便携包后保持目录完整，或运行安装程序选择安装位置。双击 `ThreeStudio.exe`。
 2. 启动后是一个未保存的 C++ 示例。按 **F4** 预览真实 Win32 窗体，不需要 C++ 编译器，不执行事件代码。关闭预览回到设计器。
@@ -29,6 +31,7 @@ ThreeStudio 是面向 Windows x64 小工具的可视化开发环境。用鼠标�
 | 在代码或 JSON 中查找 / 下一处 / 上一处 | Ctrl+F / F3 / Shift+F3 |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S |
 | 原生预览 / 编译运行 / 编译 | F4 / F5 / F6 |
+| 编译并运行工程测试 / 选择事件断点 | Ctrl+F6 / Ctrl+F9 |
 | 发布安装包和 ZIP | F7，单独生成 ZIP 可用发布菜单 |
 | 启动事件调试 | F9，操作应用后会在事件前后暂停并显示控件状态 |
 | 下一次暂停 / 继续 / 停止 | F10 / F5 / Shift+F5 |
@@ -92,6 +95,8 @@ IDE 基于 .NET 10 WPF，设计器使用控件示意图。F4 和最终应用使�
 - C ABI 见源码中的 `Native/ThreeUI.h` 或发行包中的 `sdk/ThreeUI.h`。字符串使用 UTF-8，UI 接口在界面线程调用，`ui_get_text` 的指针在下一次读取前有效。各语言的封装见对应模板。Rust 示例使用 `text("input")`、`set_text("stats", ...)` 和 `focus("input")`。MASM 采用 Windows x64 调用约定，自动生成的例子把输入原样写到结果标签。
 
 ## 命令行和 AI 自动化
+
+快速创建可编辑的示例副本可用 `three example MyCaseTools --name CaseTools`，再用 `three test MyCaseTools --steps MyCaseTools/steps.json` 验证。`three discover --json` 返回版本、示例列表和可用命令。需要多次调用时，可通过 `three serve` 持续读写 JSON 行。
 
 在含 `three.exe` 的目录执行以下 PowerShell 示例。源码构建后该目录为 `dist`。工程建议放在有写权限的独立目录。
 
@@ -162,6 +167,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Test
 - `dist` 内有 IDE、CLI、SDK、示例、文档和许可证，以及完整构建时的便携 ZIP 和安装程序。`build`、`dist`、`bin`、`obj`、工程的 `out` 均可重新生成。
 
 ## 当前范围
+
+发行版本号为 `1.0.0-beta.1`。本地构建同时生成 x64 便携 ZIP、Inno Setup 安装程序和 SHA-256 校验文件。两个包共用文件清单。首次部署时可用 PowerShell 的 `Get-FileHash` 与校验文件核对。关于运行时、兼容边界和测试方式，见[验收说明](./docs/ROADMAP.md)。
 
 每个工程最多支持 32 个非模态窗体、1,024 个控件。旧版单文件工程可直接打开。调试在控件事件前后暂停。源代码行断点、依赖管理、VB6 工程导入、HTML/CSS 布局和三维动画尚未实现。发布包未做代码签名。
 

@@ -27,7 +27,7 @@
      <TextBlock Text="ThreeStudio" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center"/>
     </StackPanel>
     <StackPanel Name="EndTools" Orientation="Horizontal" DockPanel.Dock="Right"/>
-    <WrapPanel Name="Toolbar" VerticalAlignment="Center"/>
+    <WrapPanel Name="Toolbar" VerticalAlignment="Center" SizeChanged="SizeToolbar"/>
    </DockPanel>
   </Border>
   <Grid Grid.Row="1">
@@ -241,7 +241,7 @@
   </Grid>
   <Border Grid.Row="2" Background="#233554" Padding="14,0">
    <DockPanel>
-    <TextBlock DockPanel.Dock="Right" Foreground="#DBE3FA" Text="Windows  x64" VerticalAlignment="Center"/>
+    <TextBlock Name="BuildLabel" DockPanel.Dock="Right" Foreground="#DBE3FA" VerticalAlignment="Center"/>
     <TextBlock Name="CaretPosition" DockPanel.Dock="Right" Margin="0,0,18,0" Foreground="#DBE3FA" VerticalAlignment="Center"/>
     <TextBlock Name="Status" Foreground="White" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
    </DockPanel>

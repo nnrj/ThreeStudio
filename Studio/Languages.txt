@@ -149,6 +149,16 @@ Result|Result|结果|結果|結果|Résultat|Результат
 Back|Back|返回|返回|戻る|Retour|Назад
 Find|Find|查找|尋找|検索|Rechercher|Найти
 NoMatch|No match|未找到|找不到|該当なし|Aucun résultat|Не найдено
+Examples|Examples|示例|範例|サンプル|Exemples|Примеры
+ExampleFolder|Choose a folder for a working copy|为示例的工作副本选择目录|選擇範例工作副本的資料夾|サンプルのコピー先を選択|Choisir un dossier pour la copie|Папка для рабочей копии
+ExampleTextMeter|Text statistics · Rust|文本统计 · Rust|文字統計 · Rust|文字数カウント · Rust|Statistiques du texte · Rust|Статистика текста · Rust
+ExampleLineTidy|Sort and deduplicate · Rust|排序去重 · Rust|排序去重 · Rust|並べ替えと重複削除 · Rust|Trier et dédoublonner · Rust|Сортировка и удаление повторов · Rust
+ExampleListMaker|Lists and tabs · Rust|列表和选项卡 · Rust|清單和索引標籤 · Rust|リストとタブ · Rust|Listes et onglets · Rust|Списки и вкладки · Rust
+ExampleCaseTools|Letter case · Classic VB|大小写转换 · 经典 VB|大小寫轉換 · 傳統 VB|大文字と小文字 · Classic VB|Casse du texte · VB classique|Регистр букв · Classic VB
+ExampleShapeLab|Charts and 3D · Rust|图表和三维模型 · Rust|圖表和三維模型 · Rust|グラフと 3D · Rust|Graphiques et 3D · Rust|Диаграммы и 3D · Rust
+RunTests|Run tests|运行测试|執行測試|テストを実行|Lancer les tests|Запустить тесты
+InvalidTests|Expected a non-empty array of test steps.|测试文件需要包含至少一个步骤的数组。|測試檔案須包含至少一個步驟的陣列。|1 件以上のテスト手順を指定してください。|Un tableau non vide d’étapes est requis.|Требуется непустой массив шагов теста.
+TestsPassed|All steps passed|全部测试步骤通过|所有測試步驟通過|全手順に成功|Toutes les étapes ont réussi|Все шаги пройдены
 Breakpoints|Event breakpoints|事件断点|事件中斷點|イベントのブレークポイント|Points d’arrêt sur événement|Точки останова на событиях
 BreakAll|Stop at the first event|在首个事件暂停|在第一個事件暫停|最初のイベントで停止|Arrêter au premier événement|Остановка на первом событии
 CompleteCode|Complete code · Ctrl+J|代码补全 · Ctrl+J|程式碼補全 · Ctrl+J|コード補完 · Ctrl+J|Compléter le code · Ctrl+J|Дополнить код · Ctrl+J

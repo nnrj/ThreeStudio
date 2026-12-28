@@ -41,3 +41,9 @@ Copy-Item -LiteralPath .\Examples\TextMeter -Destination "$HOME\TextMeter" -Recu
 ---
 
 [文档索引](../README.md) · **第一个小工具** · [命令行与 AI 自动化](./automation.md) · [编译与发布](./publishing.md) · [多窗体](./forms.md) · [控件布局](./layout.md)
+
+## 打开内置示例
+
+点击右上角的**示例**，选择可写目录创建工作副本。按 **Ctrl+F6** 编译并执行工程中的 `steps.json`。编辑器中按 **Ctrl+J** 补全，**Ctrl+M** 折叠，**Ctrl+F9** 选择事件断点。
+
+[CaseTools](../../Examples/CaseTools/main.bas) 用经典 VB 窗体事件转换大小写。[ShapeLab](../../Examples/ShapeLab/main.rs) 展示三维模型和二维图表。按 **F4** 预览模型，按 **F5** 运行绘图代码。

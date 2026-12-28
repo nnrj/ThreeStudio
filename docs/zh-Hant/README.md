@@ -41,3 +41,9 @@ Copy-Item -LiteralPath .\Examples\TextMeter -Destination "$HOME\TextMeter" -Recu
 ---
 
 [文件索引](../README.md) · **第一個小工具** · [命令列與 AI 自動化](./automation.md) · [編譯與發佈](./publishing.md) · [多表單](./forms.md) · [控制項配置](./layout.md)
+
+## 開啟內建範例
+
+按右上角的**範例**，選擇可寫入的資料夾建立工作副本。按 **Ctrl+F6** 編譯並執行專案中的 `steps.json`。在編輯器按 **Ctrl+J** 補全、**Ctrl+M** 摺疊、**Ctrl+F9** 選擇事件中斷點。
+
+[CaseTools](../../Examples/CaseTools/main.bas) 使用傳統 VB 表單事件轉換大小寫。[ShapeLab](../../Examples/ShapeLab/main.rs) 展示三維模型與二維圖表。按 **F4** 預覽模型，按 **F5** 執行繪圖程式。

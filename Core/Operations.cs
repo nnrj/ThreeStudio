@@ -3,18 +3,27 @@ using System.Text.Json.Nodes;
 
 namespace ThreeCore;
 
+public static class StudioVersion
+{
+    public static string Current { get; } = typeof(StudioVersion).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false)
+        .Cast<System.Reflection.AssemblyInformationalVersionAttribute>().First().InformationalVersion.Split('+')[0];
+}
+
 // Both the designer and automation use these edits. A batch changes only a private candidate until validated.
 public static class Operations
 {
     public static object Discover() => new
     {
-        schema = 1, languages = Languages.All.Select(l => new { l.Id, l.Name, l.Extension }),
+        schema = 1, version = StudioVersion.Current, languages = Languages.All.Select(l => new { l.Id, l.Name, l.Extension }),
         locales = StudioSettings.Locales,
+        examples = ProjectStore.Samples,
         transport = "three json accepts a single request. three serve accepts UTF-8 JSON Lines over stdin/stdout, optional string or integer id. Stateful debugging requires serve or StudioApi.",
         components = Project.Kinds,
         operations = new Dictionary<string,string>
         {
             ["project.create"] = "name, language, sample?, template? (empty, sample or forms)",
+            ["example.create"] = "name (see examples). Creates a writable project copy including its test steps.",
             ["project.get"] = "returns project, code and revision",
             ["project.copy"] = "destination (new project folder, includes model assets)",
             ["project.restore"] = "snapshot (previous project.get result, same language), requires current baseRevision. Restores declared layout and source files, preserves excluded files.",
@@ -311,7 +320,9 @@ public static class Operations
         if (op == "tools.list") return await Tools.Discover(inno, cancel);
         string directory = ProjectStore.DirectoryFor(String(request, "project"));
         Project p;
-        if (op == "project.create")
+        if (op == "example.create")
+            p = ProjectStore.CreateSample(String(args,"name"),directory);
+        else if (op == "project.create")
         {
             string template = args["template"]?.GetValue<string>() ?? (args["sample"]?.GetValue<bool>() == true ? "sample" : "empty");
             if (template is not ("empty" or "sample" or "forms")) throw new InvalidDataException("Unknown template: " + template);
@@ -427,7 +438,13 @@ public sealed class StudioSettings
 
     public static StudioSettings Load()
     {
-        try { return JsonSerializer.Deserialize<StudioSettings>(File.ReadAllText(Location), Wire.Json) ?? new(); }
+        try
+        {
+            var saved = JsonSerializer.Deserialize<StudioSettings>(File.ReadAllText(Location),Wire.Json);
+            if (saved is not { Inno: not null, Endpoint: not null, Model: not null, KeyVariable: not null }) return new();
+            if (!Locales.Contains(saved.Locale)) saved.Locale = "auto";
+            return saved;
+        }
         catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
     public void Save()

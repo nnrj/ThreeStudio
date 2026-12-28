@@ -5,6 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Studio/ThreeStudio.csproj" />
-    <Content Include="../../Native/ThreeUI.h;../../Sdk/*.in;../../build/sdk/ThreeUI.lib" Link="sdk/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Examples/**/*.rs;../../Examples/**/project.three;../../Examples/**/steps.json;../../Examples/**/*.obj;../../Examples/**/*.bas"
+             Exclude="../../Examples/**/out/**;../../Examples/**/.three-tmp-*/**"
+             Link="Examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Native/ThreeUI.h;../../Sdk/*.in;../../build/sdk/ThreeUI.lib;../../build/sdk/ThreeUI.dll;../../build/sdk/start.obj;../../build/sdk/PreviewHost.exe" Link="sdk/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

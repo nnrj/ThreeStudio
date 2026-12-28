@@ -62,7 +62,7 @@ public partial class MainWindow
         handle.MouseLeftButtonDown += (_,e) =>
         {
             e.Handled = true;
-            Guard(() => StartWidget(id,e.GetPosition(Artboard),false,false,resize:true));
+            Guard(() => StartWidget(id,e.GetPosition(Artboard),false,false,resize:true,capture:true));
         };
         frame.Children.Add(handle);
     }
@@ -86,7 +86,9 @@ public partial class MainWindow
     }
     Drag? drag;
 
-    internal void StartWidget(string id, Point pt, bool extend, bool open, bool resize = false)
+    // Programmatic gestures supply their own points. Only an actual pointer
+    // event should capture the desktop mouse or read its modifier state.
+    internal void StartWidget(string id, Point pt, bool extend, bool open, bool resize = false, bool capture = false)
     {
         bool wasPrimary = selected == id;
         Flush();
@@ -107,16 +109,16 @@ public partial class MainWindow
         if (open) { OpenEvent(id); return; }
         Artboard.Focus();
         drag = new(pt) { Id = id, Sizing = resize, Layer = Surface(w.Parent), Area = ControlTree.Area(ActiveForm,w.Parent) };
-        Artboard.CaptureMouse();
+        if (capture) Artboard.CaptureMouse();
     }
 
     void SelectForm(object sender, MouseButtonEventArgs e)
     {
-        if (!e.Handled) Guard(() => StartMarquee(e.GetPosition(Artboard), ExtendSelection));
+        if (!e.Handled) Guard(() => StartMarquee(e.GetPosition(Artboard), ExtendSelection,capture:true));
         e.Handled = true;
     }
 
-    internal void StartMarquee(Point pt, bool extend, string? parent = null)
+    internal void StartMarquee(Point pt, bool extend, string? parent = null, bool capture = false)
     {
         Flush();
         Artboard.Focus();
@@ -126,7 +128,7 @@ public partial class MainWindow
             project.Find(selected).Page != page)) extend = false;
         drag = new(pt) { Parent = parent, Page = page, Layer = layer, Origin = Artboard.TranslatePoint(pt,layer),
             Extend = extend, Hits = extend ? selection : parent == null ? [] : [parent] };
-        Artboard.CaptureMouse();
+        if (capture) Artboard.CaptureMouse();
     }
 
     void ShowMarquee(Drag d, Point pt)
@@ -238,7 +240,7 @@ public partial class MainWindow
         }
         int min = d.Sizing ? minimum-length : -start;
         int max = limit-start-length;
-        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) return Math.Clamp((int)Math.Round(delta),min,max);
+        if (Artboard.IsMouseCaptured && Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) return Math.Clamp((int)Math.Round(delta),min,max);
         int basis = d.Sizing ? length : xAxis ? d.Original[0].X : d.Original[0].Y;
         int result = Math.Clamp(GridPoint(basis+delta)-basis,min,max);
         if (Guides.IsChecked != true) return result;

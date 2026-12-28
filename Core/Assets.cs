@@ -5,12 +5,25 @@ namespace ThreeCore;
 
 public static partial class ProjectStore
 {
+    public static readonly string[] Samples = ["TextMeter","LineTidy","ListMaker","CaseTools","ShapeLab"];
+
+    public static Project CreateSample(string name,string destination,string? root = null)
+    {
+        if (!Samples.Contains(name)) throw new InvalidDataException("Unknown example: " + name);
+        string folder = Path.Combine(root ?? AppContext.BaseDirectory,"Examples",name);
+        var sample = Load(folder);
+        return SaveCopy(folder,destination,sample);
+    }
+
     // Copy only models referenced by the layout. Flatten asset paths, embed
     // external glTF buffers and stage the files with the new project.
     public static Project SaveCopy(string source,string destination,Project original)
     {
         var next = original.Copy();
         var assets = new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
+        string steps = SourcePath(source,"steps.json");
+        if (File.Exists(steps) && !File.Exists(Path.Combine(destination,"steps.json")))
+            assets["steps.json"] = File.ReadAllBytes(steps);
         var names = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach (var control in next.AllControls().Where(c => c.Kind == "Model3D" && c.Text != ""))
         {

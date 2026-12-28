@@ -41,3 +41,9 @@ Look for `result.passed` set to `true`. The test enters two lines, checks the co
 ---
 
 [All guides](../README.md) · **Your first tool** · [CLI and AI automation](./automation.md) · [Building and publishing](./publishing.md) · [Multiple forms](./forms.md) · [Control layout](./layout.md)
+
+## Try a bundled example
+
+Choose **Examples** and a writable folder for a working copy. **Ctrl+F6** builds and runs its `steps.json` tests. Use **Ctrl+J** for suggestions, **Ctrl+M** to fold code and **Ctrl+F9** for event breakpoints.
+
+[CaseTools](../../Examples/CaseTools/main.bas) converts letter case using classic VB form events. [ShapeLab](../../Examples/ShapeLab/main.rs) draws a chart and displays a 3D model. Use **F4** to preview the model and **F5** to run the drawing code.

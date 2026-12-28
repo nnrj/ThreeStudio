@@ -171,8 +171,10 @@ internal static class Program
         }
 
         Select("clear");
+        Check(!art.IsMouseCaptured,"scripted gesture leaves the desktop mouse free");
         Context("Layout_formCenterX");
-        Check(Current().Find("clear") is { X:242,Y:208 }, "center one button from context menu");
+        var centered = Current().Find("clear");
+        Check(centered is { X:242,Y:208 }, $"center one button from context menu ({lang} {centered.X},{centered.Y} width={centered.Width} form={Current().Width})");
         Click(toolbar[4]);
         window.StartWidget("clear",new Point(180,220),false,false);
         window.DragTo(new Point(255,229));
@@ -486,6 +488,7 @@ internal static class Program
             var tabs = Find<WrapPanel>("Tabs").Children.OfType<Button>().ToList();
             var tools = Find<StackPanel>("Toolbox").Children.OfType<Button>().ToList();
             Check(art.Children.Count == 6 && tools.Count == Project.Kinds.Length, "sample and toolbox");
+            Check(Find<WrapPanel>("Toolbar").ActualHeight <= 36,"single row toolbar " + lang);
             if (lang is "zh-Hans" or "ru") Render(window,Path.Combine(root, lang + ".png"));
             Click(tools[1]);
             Check(art.Children.Count == 7,"button insertion");
@@ -630,6 +633,24 @@ internal static class Program
             }
             CheckLayout(window,root,lang);
             CheckContainers(window,root,lang);
+            if (lang == "en")
+            {
+                var workingCopy = Path.Combine(root,Guid.NewGuid().ToString("N"));
+                window.OpenSample("ShapeLab",workingCopy);
+                Check(File.Exists(Path.Combine(workingCopy,"steps.json")) && File.Exists(Path.Combine(workingCopy,"crystal.obj")),"example assets");
+                var output = Find<StackPanel>("OutputActions").Children.OfType<Button>().ToArray();
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
+                Click(output.Last());
+                var end = DateTime.UtcNow.AddSeconds(60);
+                while (actions[11].IsEnabled && DateTime.UtcNow < end)
+                {
+                    window.Dispatcher.Invoke(() => {},DispatcherPriority.ApplicationIdle);
+                    Thread.Sleep(20);
+                }
+                var log = Find<TextBox>("Log").Text;
+                Check(log.Contains(L.T("TestsPassed")),log);
+                Console.WriteLine("IDE example copy, embedded model and run tests OK");
+            }
             window.Close();
             Console.WriteLine(lang + " OK");
         }

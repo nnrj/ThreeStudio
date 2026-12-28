@@ -41,3 +41,9 @@ Copy-Item -LiteralPath .\Examples\TextMeter -Destination "$HOME\TextMeter" -Recu
 ---
 
 [ガイド一覧](../README.md) · **最初のツールを作る** · [CLI と AI による自動化](./automation.md) · [ビルドと配布](./publishing.md) · [複数のフォーム](./forms.md) · [コントロールの配置](./layout.md)
+
+## サンプルを試す
+
+右上の **サンプル** から例を選び、書き込み可能なフォルダーにコピーします。**Ctrl+F6** でビルドし、`steps.json` のテストを実行します。**Ctrl+J** で補完、**Ctrl+M** で折りたたみ、**Ctrl+F9** でイベントのブレークポイントを選択できます。
+
+[CaseTools](../../Examples/CaseTools/main.bas) はクラシック VB のフォームイベントで英字の大小を変換します。[ShapeLab](../../Examples/ShapeLab/main.rs) はグラフと 3D モデルの例です。**F4** でモデルをプレビューし、**F5** で描画コードを実行します。

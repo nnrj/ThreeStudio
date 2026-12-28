@@ -41,3 +41,9 @@ Vérifiez que `result.passed` vaut `true`. Le test saisit deux lignes, vérifie 
 ---
 
 [Tous les guides](../README.md) · **Votre premier outil** · [Ligne de commande et IA](./automation.md) · [Compilation et distribution](./publishing.md) · [Plusieurs fenêtres](./forms.md) · [Disposition des composants](./layout.md)
+
+## Ouvrir un exemple
+
+Dans **Exemples**, choisissez un projet et un dossier accessible en écriture. **Ctrl+F6** compile la copie et lance les tests de `steps.json`. Utilisez **Ctrl+J** pour la complétion, **Ctrl+M** pour replier un bloc et **Ctrl+F9** pour choisir les points d’arrêt sur événement.
+
+[CaseTools](../../Examples/CaseTools/main.bas) change la casse du texte avec les événements de formulaire du VB classique. [ShapeLab](../../Examples/ShapeLab/main.rs) affiche un modèle 3D et trace un graphique. **F4** affiche le modèle et **F5** lance le code de dessin.

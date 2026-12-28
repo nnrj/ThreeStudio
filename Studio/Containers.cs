@@ -89,7 +89,7 @@ public partial class MainWindow
             if (e.Handled || ExtendSelection || e.ClickCount > 1 || selected == host.Id ||
                 !ActiveForm.Controls.Any(w => w.Parent == host.Id && w.Page == PageOf(host))) return;
             e.Handled = true;
-            Guard(() => StartMarquee(e.GetPosition(Artboard),false,host.Id));
+            Guard(() => StartMarquee(e.GetPosition(Artboard),false,host.Id,capture:true));
         };
         interiors.Add(host.Id,canvas);
         frame.Children.Add(canvas);
